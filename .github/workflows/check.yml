@@ -16,3 +16,36 @@ jobs:
           node-version: '22'
       - name: Validar scripts e fases
         run: node tests/check.cjs
+  webgl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GAME_TEST_URL: http://127.0.0.1:8765/
+      QA_DIR: qa-webgl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preparar Chromium e Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Testar o jogo pelo navegador
+        run: |
+          mkdir -p "$QA_DIR"
+          python3 -m http.server 8765 --bind 127.0.0.1 > "$QA_DIR/http.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl -fsS --retry 8 --retry-connrefused "$GAME_TEST_URL" > /dev/null
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          for test in stability input actors objectives player-model campaign; do
+            node "tests/$test-browser.cjs" 2>&1 | tee "$QA_DIR/$test.log"
+          done
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: auditoria-webgl
+          path: qa-webgl/
+          retention-days: 7

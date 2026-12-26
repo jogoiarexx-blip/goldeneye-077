@@ -1,0 +1,53 @@
+# Validação local da campanha
+
+Os testes servem uma cópia local do projeto. Cada execução usa um perfil temporário e isolado do Chromium. O teste de transições chama a saída e grava recordes artificiais nesse perfil. Não use os dados gerados como tempos de jogadores.
+
+## Executar
+
+Com Node 22, Python 3 e Git, abra um terminal na raiz e rode os comandos abaixo.
+
+```bash
+node tests/check.cjs
+npm install --no-save --no-package-lock playwright@1.62.1
+npx playwright install chromium
+python3 -m http.server 8765 --bind 127.0.0.1
+```
+
+Em outro terminal, na mesma pasta, execute os testes. Para usar outro navegador Chromium, defina CHROMIUM_PATH com o caminho do executável. GAME_TEST_URL permite mudar o endereço local e QA_DIR altera a pasta de saídas.
+
+```bash
+export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+node tests/stability-browser.cjs
+node tests/input-browser.cjs
+node tests/actors-browser.cjs
+node tests/objectives-browser.cjs
+node tests/player-model-browser.cjs
+node tests/campaign-browser.cjs
+node tests/benchmark-browser.cjs
+```
+
+No PowerShell, a definição equivalente do caminho é `$env:CHROMIUM_PATH = node -p "require('playwright').chromium.executablePath()"`. O servidor pode ser iniciado com `py -m http.server 8765 --bind 127.0.0.1`.
+
+## O que os resultados provam
+
+| Teste | Verificação | Limite |
+|---|---|---|
+| stability | Obstáculos, torres e danos em Runway, relógio da busca, passos, direção do áudio em Statue | A posição e a direção do jogador são controladas pelo teste |
+| input | Toque em tela pequena, deslocamento parcial e total, cancelamento e zona morta | Eventos simulados e controle virtual |
+| actors | Reutilização de GLB entre reinícios e laboratórios, altura, LOD temporal, descarte, sombras e limite de partículas | Tela móvel simulada no Chromium |
+| objectives | Nove combinações de Dam, Facility e Runway. Saída antecipada bloqueada, leitores, itens, minas, objetivos e saída | Reposiciona o jogador nos pontos e chama a destruição dos alarmes diretamente |
+| player-model | Corpo, animações, pausa, salto e mudança de cenário | Não mede a qualidade visual de todas as sequências |
+| campaign | 30 combinações. Entrada, HUD, pausa, retomada, saída, resultado, desbloqueio após recarga e retorno a Dam | Avança o tempo por software, solicita a saída diretamente e registra um quadro de jogo por caso. Não valida trajetos completos |
+| benchmark | Cadência de quadros nas três missões iniciais, chamadas de desenho, triângulos e recursos registrados | Amostra parada no início de cada missão. Não equivale a um combate ou a um teste em telefone |
+
+O teste de campanha bloqueia a rede externa e gera arquivos em `qa-webgl/`. O fluxo do GitHub Actions executa os testes funcionais no Chromium. O benchmark é separado para permitir uma máquina ociosa, resolução fixa e GPU identificada. Use BENCH_SOFTWARE=1 para forçar SwiftShader. BENCH_FRAMES vale 120 por padrão. O percentil 1 só é exibido a partir de 100 amostras. O contador de geometrias do Three.js não representa megabytes de memória.
+
+## Estilos locais
+
+A página usa Tailwind gerado a partir do HTML e JavaScript. Após editar classes, rode na raiz do projeto o comando abaixo. Evite nomes montados por concatenação que o gerador não consiga localizar.
+
+```bash
+npx tailwindcss@3.4.17 -i tools/tailwind.css -o vendor/tailwind.min.css --content './index.html,./src/*.js' --minify
+```
+
+As fontes locais são os subconjuntos latinos variáveis dos pacotes @fontsource-variable/inter e @fontsource-variable/jetbrains-mono 6.0.0. As licenças estão em vendor.

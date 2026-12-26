@@ -553,9 +553,9 @@
     const dx=position.x-game.player.pos.x;
     const dz=position.z-game.player.pos.z;
     const d=Math.hypot(dx,dz);
-    if(d>22||d<1)return;
+    if(!Number.isFinite(d)||d>22||d<1||!Number.isFinite(game.player.yaw))return;
     const pan=Math.max(-.85,Math.min(.85,
-      (dx*Math.cos(game.player.yaw)-dz*Math.sin(game.player.y))/d));
+      (dx*Math.cos(game.player.yaw)-dz*Math.sin(game.player.yaw))/d));
     const now=ctx.currentTime;
     const tone=ctx.createOscillator();
     const panNode=ctx.createStereoPanner(),gain=ctx.createGain();

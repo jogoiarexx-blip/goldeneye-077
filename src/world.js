@@ -106,6 +106,7 @@
           const materials = new Set();
           const textures = new Set();
           this.levelGroup.traverse(object => {
+            object.shadow?.dispose?.();
             if (object.geometry) geometries.add(object.geometry);
             const mat = object.material;
             if (Array.isArray(mat)) mat.forEach(item => materials.add(item));
@@ -568,14 +569,16 @@
         }
 
         this.levelGroup.add(group);
-        this.colliders.push({
+        // A própria blindagem não bloqueia a mira da torre ou os tiros contra ela.
+        const collider = {
           minX: x - 1.3, maxX: x + 1.3,
           minZ: z - 1.3, maxZ: z + 1.3,
           minY: 0, maxY: 2.2
-        });
+        };
+        this.colliders.push(collider);
 
         this.emplacements.push({
-          id, kind,
+          id, kind, collider,
           position: new THREE.Vector3(x, 1.0, z),
           mesh: group,
           turret,
@@ -1787,6 +1790,16 @@
         dirLight.castShadow = true;
         dirLight.shadow.mapSize.width = 2048;
         dirLight.shadow.mapSize.height = 2048;
+        // Runway vai de +46 a -139. Centralizar a luz no eixo da pista
+        // evita a pequena região de sombra padrão em torno da origem.
+        if (dirLight.target) dirLight.target.position.set(0, 0, -46);
+        dirLight.position.z -= 46;
+        if (dirLight.target) this.levelGroup.add(dirLight.target);
+        Object.assign(dirLight.shadow.camera, {
+          left: -95, right: 95, top: 78, bottom: -78, near: .5, far: 210
+        });
+        dirLight.shadow.camera.updateProjectionMatrix?.();
+        dirLight.shadow.normalBias = .035;
         this.levelGroup.add(dirLight);
 
         for (let rz = 22; rz >= -128; rz -= 18) {
@@ -1802,7 +1815,7 @@
 
         // Guardas patrulhando a pista de pouso
         this.guardSpawns = [
-          { pos: new THREE.Vector3(-14, 0, 14), patrol: [new THREE.Vector3(-14, 0, 14), new THREE.Vector3(-9, 0, 10)] },
+          { pos: new THREE.Vector3(-12, 0, 14), patrol: [new THREE.Vector3(-12, 0, 14), new THREE.Vector3(-9, 0, 10)] },
           { pos: new THREE.Vector3(8, 0, 20), patrol: [new THREE.Vector3(8, 0, 20), new THREE.Vector3(-4, 0, 18)] },
           { pos: new THREE.Vector3(-5, 0, -18), patrol: [new THREE.Vector3(-5, 0, -18), new THREE.Vector3(4, 0, -24)] },
           { pos: new THREE.Vector3(15, 0, -31), patrol: [new THREE.Vector3(15, 0, -31), new THREE.Vector3(12, 0, -35)] },

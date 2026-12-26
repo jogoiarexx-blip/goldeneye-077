@@ -10,28 +10,46 @@ O repositório está configurado para publicar automaticamente da branch `main`,
 
 Se houver erro 404, consulte **Settings → Pages** e confirme **Source: Deploy from a branch**, **Branch: main**, **Folder: /(root)**. Veja o status em **Actions → pages build and deployment**. A página `404.html` oferece uma rota de volta para o jogo quando um endereço interno antigo é acessado.
 
-O jogo usa arquivos estáticos e depende da conexão à internet para Three.js, Tailwind e fontes externas.
+A página carrega Three.js, os estilos e as fontes do próprio site. Para testar localmente, sirva a raiz do repositório por HTTP.
+
+## v2.2 · Desempenho e estabilidade
+
+Esta versão incorpora a etapa 2.1, com correções no áudio de Statue, nas defesas de Runway, no tempo de busca, no controle analógico, no dossiê e no descarte de recursos. As sequências cinematográficas e regras de progressão foram mantidas.
+
+| Modelo | Antes em bytes | v2.2 em bytes |
+|---|---:|---:|
+| Jogador | 4.991.548 | 1.888.040 |
+| Médica | 5.578.072 | 2.619.128 |
+| Cientista | 4.887.688 | 2.288.636 |
+| Pesquisadora | 23.565.468 | 2.520.744 |
+| **Total** | **39.022.776** | **9.316.548** |
+
+O total é a soma dos quatro GLBs. A quantidade transferida depende da missão e do cache. O preparo reduziu as texturas para 1.024 px em cor e normais e 512 px em metal e rugosidade. A conversão mantém os dados de malha, UV, esqueletos e animações. Para reproduzir a partir dos originais do commit 0779882, use Python com Pillow e duas pastas distintas em `python tools/optimize-actors.py ORIGINAIS DESTINO`.
+
+O jogo reutiliza os modelos de laboratório e descarta o cache ao sair de Facility e Silo. Atores distantes atualizam a pose com menor frequência. Os pesos dos movimentos dos guardas são calculados uma vez por modelo. O desenho das malhas fora do campo de visão é evitado sem desligar a IA. A iluminação de Runway cobre a pista. As sombras usam um limite de frequência durante o jogo, com atualização a cada quadro nas cenas cinematográficas.
+
+Consulte [os testes em navegador](docs/QA-WEBGL.md) para reproduzir os cenários e distinguir transições automáticas de percursos completos.
 
 ## Médica e cientistas — integração dos modelos enviados
 
 - A **Dra.** substitui o contato `dr_doak` no laboratório leste da **Facility (fase 2)**, em X=12,2 / Z=-18. Entrega o decodificador e as três minas pela interação existente; objetivos, dificuldades, portas e salvamento mantêm os mesmos IDs.
-- O cientista do ZIP substitui os três civis da Facility e os três do Silo. Reféns, Natalya e 006 conservam seus modelos e regras.
-- `dra.glb`: 10.320 triângulos, 66 ossos, 5.578.072 bytes. Refeito a partir do arquivo original com rig (39.908.684 bytes); substitui a versão estática anterior de 179.475 triângulos.
+- Cada laboratório recebe dois cientistas e uma pesquisadora. Reféns, Natalya e 006 conservam seus modelos e regras.
+- `dra.glb`: 10.320 triângulos, 66 ossos, 2.619.128 bytes. Refeito a partir do arquivo original com rig (39.908.684 bytes); substitui a versão estática anterior de 179.475 triângulos.
 - `scientist.glb`: 10.325 triângulos, 66 ossos; conversão do FBX enviado com texturas incorporadas. Ambos têm **Idle, Talk e Walking** criadas sobre os respectivos esqueletos. O salto/giro original **PowerSpinJump** foi preservado no arquivo do cientista, sem ser acionado durante conversas.
-- Espera animada à distância, gestos de conversa quando o jogador se aproxima e caminhada quando há deslocamento do NPC. Não cria patrulhas novas. A pausa e a morte congelam as animações.
-- Modelos ajustados a 1,75 m. Cada cientista usa seu próprio esqueleto; geometria e texturas são compartilhadas. Carregamento uma vez por tipo e missão, proteção contra respostas atrasadas e modelo procedural de reserva em caso de falha.
+- A marcha lenta mantém uma pose de espera quando o personagem está parado. O movimento usa a velocidade normal do clipe. Não cria patrulhas novas. A pausa e a morte congelam as animações.
+- A médica mede 1,75 m e os cientistas medem 1,72 m. Cada cientista usa seu próprio esqueleto e compartilha a geometria e as texturas do modelo. Carregamento uma vez por tipo e missão, proteção contra respostas atrasadas e modelo procedural de reserva em caso de falha.
 - Disparos com clarão reutilizado na boca da arma (menor com silenciador) e camada de ruído filtrado no som procedural. Sem imagens, luzes dinâmicas ou arquivos de áudio adicionais.
-- Reprodução dos assets: `tools/prepare-npcs.py` com Blender e `tools/compress-glb-textures.py` com Pillow. Preservam geometria, UV e pesos; texturas de cor/normal em 2048 px e metal/roughness em 1024 px.
+- Preparação anterior à v2.2 com `tools/prepare-npcs.py` com Blender e `tools/compress-glb-textures.py` com Pillow. Preservam geometria, UV e pesos; texturas de cor/normal em 2048 px e metal/roughness em 1024 px.
 - Validação: `node tests/check.cjs` inclui os GLBs com o carregador Three.js real, vértices animados finitos, esqueletos independentes, posição/altura, pausa, morte, recursos compartilhados, resposta atrasada, fallback, clarão e áudio. Prévia dos dois modelos renderizada no Blender. O teste WebGL `tests/player-model-browser.cjs` continua bloqueado neste ambiente pelo erro de sockets do Chromium; não houve validação completa jogando as fases no navegador.
 
 ## Jogador GLB — modelo 007 enviado
 
-- `assets/models/007.glb`: arquivo original preservado (4.991.548 bytes; 36.524 triângulos, 21.794 vértices, 32 ossos, três texturas JPEG incorporadas).
+- `assets/models/007.glb`: modelo otimizado com 1.888.040 bytes, 36.524 triângulos, 21.794 vértices, 32 ossos e três texturas incorporadas.
 - Animações `Walking` e `Running` preservadas. Escala normalizada para 1,85 m, corpo visível ao olhar para baixo e parte superior recortada apenas em primeira pessoa para evitar a cabeça dentro da câmera. Armas, mira e colisão existentes mantidas.
 - O novo personagem substitui o corpo procedural no salto da Dam; arnês, corda e câmera continuam na sequência existente. O arquivo não possui animação de salto: a cena usa a pose parada da caminhada e o movimento cinematográfico do ator.
 - Carregamento único ao iniciar uma missão, com reutilização entre mapas; falha no download não bloqueia a campanha e permite tentar novamente ao reabrir a missão. Three.js r128 e GLTFLoader da mesma revisão incluídos localmente em `vendor/`.
 - `node tests/check.cjs` inclui carregamento real da geometria, skin e clips; em Node, apenas a decodificação das imagens é substituída. Testa pausa, corpo, salto, reinício e troca para Facility.
-- Teste adicional com WebGL: servir a raiz via HTTP e executar `GAME_TEST_URL=http://127.0.0.1:8765 node tests/player-model-browser.cjs` com Playwright/Chromium instalados. A execução local deste teste foi bloqueada pela restrição de sockets do Chromium; qualidade visual e desempenho em PC/celular ainda precisam de conferência no navegador.
+- Teste adicional com WebGL: servir a raiz via HTTP e executar `GAME_TEST_URL=http://127.0.0.1:8765 node tests/player-model-browser.cjs` com Playwright/Chromium instalados. A execução local passou no Chromium com SwiftShader. O desempenho em hardware físico ainda precisa ser medido.
 
 ## Headshot — eliminação em qualquer dificuldade
 

@@ -322,7 +322,7 @@
             if (this.laserSight) this.laserSight.visible = false;
           }
         } else if (this.state === 'ALERTED') {
-          this.searchTimer = canSeePlayer ? 0 : this.searchTimer + dt;
+          if (canSeePlayer) this.searchTimer = 0;
           if (this.lastKnownPlayerPos) {
             const lookDir = this._moveDir.subVectors(this.lastKnownPlayerPos, this.pos);
             lookDir.y = 0;

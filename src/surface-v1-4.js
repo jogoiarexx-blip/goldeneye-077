@@ -373,5 +373,5 @@
   };
 
   // Menu e resultado partilham os eventos do motor; pinta estado inicial após carregar.
-  window.addEventListener('load', () => setTimeout(paintMissionButton, 0));
+  window.addEventListener('load', paintMissionButton);
 })();

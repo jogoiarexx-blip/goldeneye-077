@@ -6,6 +6,10 @@
         this.renderPixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
         this.renderer.setPixelRatio(this.renderPixelRatio);
         this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.autoUpdate = false;
+        this.renderer.shadowMap.needsUpdate = true;
+        this.lightBudgetMobile = (navigator.maxTouchPoints || 0) > 0 &&
+          window.matchMedia('(pointer: coarse)').matches;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
         this.renderer.toneMappingExposure = 1.08;
@@ -231,7 +235,7 @@
         this.player.weapons[2].unlocked = false;
         this.fpSilencerMesh.visible = true;
         this.player.remoteMines = 5;
-        this.player.placedMines.forEach(m => this.scene.remove(m.mesh));
+        this.player.placedMines.forEach(m => this.removeMineModel(m.mesh));
         this.player.placedMines = [];
 
         this.stats = { timeElapsed: 0, shotsFired: 0, shotsHit: 0, kills: 0, alarmsTriggered: 0 };
@@ -437,6 +441,14 @@
         document.getElementById('hud-obj-count').textContent = `${done}/${this.objectives.length}`;
       }
 
+      removeMineModel(mesh) {
+        this.scene.remove(mesh);
+        mesh.traverse(node => {
+          node.geometry?.dispose();
+          node.material?.dispose();
+        });
+      }
+
       plantRemoteMine() {
         if (this.appState !== 'PLAYING' || this.player.inTank) return;
         if (this.player.remoteMines <= 0) {
@@ -476,7 +488,7 @@
 
         while (this.player.placedMines.length > 0) {
           const mine = this.player.placedMines.pop();
-          this.scene.remove(mine.mesh);
+          this.removeMineModel(mine.mesh);
           this.spawnSpark(mine.position, 0xf97316);
 
           // Propaga ruído e dano em área aos tanques químicos, barris, guardas e armas pesadas
@@ -620,7 +632,7 @@
           if (emp.destroyed) continue;
           const hits = raycaster.intersectObject(emp.mesh, true);
           if (hits.length > 0 && hits[0].distance < 55 &&
-              hasLineOfSight(this.camera.position, hits[0].point, this.levelBuilder.colliders)) {
+              hasLineOfSight(this.camera.position, hits[0].point, this.levelBuilder.colliders, emp.collider)) {
             this.stats.shotsHit++;
             this.damageEmplacement(emp, w.damage, hits[0].point);
             this.updateHUD();
@@ -1007,10 +1019,15 @@
       }
 
       spawnSpark(pos, hexColor) {
-        const spark = new THREE.Mesh(
-          new THREE.SphereGeometry(0.08, 6, 6),
-          new THREE.MeshBasicMaterial({ color: hexColor })
-        );
+        // Uma geometria e um conjunto limitado de materiais para todos os impactos.
+        this.sparkGeometry ||= new THREE.SphereGeometry(0.08, 6, 6);
+        this.sparkMaterials ||= new Map();
+        if (!this.sparkMaterials.has(hexColor)) {
+          this.sparkMaterials.set(hexColor, new THREE.MeshBasicMaterial({ color: hexColor }));
+        }
+        const limit = this.lightBudgetMobile ? 16 : 40;
+        if (this.sparks.length >= limit) this.scene.remove(this.sparks.shift().mesh);
+        const spark = new THREE.Mesh(this.sparkGeometry, this.sparkMaterials.get(hexColor));
         spark.position.copy(pos);
         this.scene.add(spark);
         this.sparks.push({ mesh: spark, life: 0.16 });
@@ -1201,8 +1218,7 @@
           const velocity = new THREE.Vector3()
             .addScaledVector(forwardVec, moveForward)
             .addScaledVector(rightVec, moveRight)
-            .normalize()
-            .multiplyScalar(speed * dt);
+            .multiplyScalar(speed * dt / Math.max(1, Math.hypot(moveForward, moveRight)));
 
           const nextPos = this.player.pos.clone().add(velocity);
           this.resolvePlayerCollision(nextPos);
@@ -1246,7 +1262,7 @@
         for (const emp of this.levelBuilder.emplacements) {
           if (emp.destroyed) continue;
           const dist = emp.position.distanceTo(this.player.pos);
-          if (dist < 42 && hasLineOfSight(emp.position, this.player.pos, this.levelBuilder.colliders)) {
+          if (dist < 42 && hasLineOfSight(emp.position, this.player.pos, this.levelBuilder.colliders, emp.collider)) {
             const dx = this.player.pos.x - emp.position.x;
             const dz = this.player.pos.z - emp.position.z;
             emp.mesh.rotation.y = Math.atan2(dx, dz);
@@ -1392,6 +1408,31 @@
         }
       }
 
+      updateShadowBudget(now) {
+        const group = this.levelBuilder?.levelGroup;
+        const shadow = this.renderer.shadowMap;
+        if (!shadow || !group) return;
+        const fresh = this.shadowGroup !== group;
+        const changed = fresh || this.shadowState !== this.appState;
+        if (fresh) {
+          this.shadowGroup = group;
+          if (this.lightBudgetMobile) group.traverse(obj => {
+            if (obj.isDirectionalLight && obj.castShadow) {
+              const size = obj.shadow.mapSize;
+              size.set(Math.min(1024, size.x), Math.min(1024, size.y));
+            }
+          });
+        }
+        const cinematic = this.appState.includes('CUTSCENE') || this.appState.endsWith('_SCENE');
+        const frozen = this.appState === 'PAUSED' || this.appState === 'RESULTS';
+        const rate = this.appState === 'MENU' ? 8 : this.lightBudgetMobile ? 15 : 30;
+        if (changed || cinematic || (!frozen && now-this.lastShadowTime >= 1000/rate-.5)) {
+          shadow.needsUpdate = true;
+          this.lastShadowTime = now;
+          this.shadowState = this.appState;
+        }
+      }
+
       loop(now) {
         // Uma aba em segundo plano não deve avançar IA, tiros nem cutscenes.
         if (document.hidden) {
@@ -1415,6 +1456,7 @@
         this.lastFrameRendered = now;
         this.pollGamepad(dt);
         this.update(dt);
+        this.updateShadowBudget(now);
         this.renderer.render(this.scene, this.camera);
         this.updateRenderBudget(rawDt);
         requestAnimationFrame((t) => this.loop(t));

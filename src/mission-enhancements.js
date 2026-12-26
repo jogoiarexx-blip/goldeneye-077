@@ -55,10 +55,15 @@
 
   const oldStart = game.startMission;
   game.startMission = function () {
-    if (this.missionFx) this.missionFx.forEach(fx => this.scene.remove(fx.mesh));
+    if (this.missionFx) this.missionFx.forEach(fx => {
+      this.scene.remove(fx.mesh);
+      fx.mesh.geometry.dispose();
+      fx.mesh.material.dispose();
+    });
     this.missionFx = [];
     this.facilityEmergency = false;
-    this.guideTick = 0;
+    // Atualiza a diretiva já no primeiro quadro jogável da nova missão.
+    this.guideTick = 0.20;
     oldStart.call(this);
     this.emergencyLamps = [];
     if (this.currentMissionId === 'facility') {

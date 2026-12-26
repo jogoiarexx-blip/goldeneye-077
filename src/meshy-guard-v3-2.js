@@ -25,7 +25,8 @@
       else if (node.material?.clone) node.material = node.material.clone();
       node.castShadow = true;
       node.receiveShadow = true;
-      node.frustumCulled = false;
+      // O volume da malha é expandido em guard-motion para incluir a passada.
+      node.frustumCulled = true;
     });
     return visual;
   }
@@ -108,23 +109,29 @@
   }
 
   function cleanup(game) {
-    // Limpa apenas o clone anterior; a cópia-base continua em cache.
+    // O corpo procedural continua na árvore mesmo nos guardas com GLB.
+    // As texturas pertencem ao modelo em cache e sobrevivem ao reinício.
+    const geometries = new Set(), materials = new Set();
     for (const guard of game.guards || []) {
-      if (!guard.meshySpecialModel || guard.corpseRemoved) continue;
-      guard.meshySpecialModel.traverse(node => {
-        if (!node.isMesh) return;
-        node.geometry?.dispose?.();
-        const materials = Array.isArray(node.material) ? node.material : [node.material];
-        for (const mat of materials) mat?.dispose?.();
+      if (guard.corpseRemoved) continue;
+      guard.mesh?.traverse(node => {
+        if (node.geometry && !geometries.has(node.geometry)) {
+          geometries.add(node.geometry);
+          node.geometry?.dispose?.();
+        }
+        if (Array.isArray(node.material)) node.material.forEach(m => materials.add(m));
+        else if (node.material) materials.add(node.material);
       });
     }
+    for (const mat of materials) mat?.dispose?.();
     game.meshyGuardTarget = null;
     game.meshyGuardTargets = [];
   }
 
+  GAME.releaseGuardResources = function() { cleanup(this); };
   const previousStart = GAME.startMission;
   GAME.startMission = function(...args) {
-    cleanup(this);
+    this.releaseGuardResources();
     const result = previousStart.apply(this, args);
     // Reuse the same GLB/texture for 3-4 existing guards per level.
     // No extra enemies or additional network requests; one new instance per

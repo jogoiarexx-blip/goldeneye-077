@@ -164,6 +164,7 @@
        (this.appState==='MENU'||this.appState==='RESULTS')){
       // Não manter soldados do cenário anterior flutuando na tela do
       // dossiê quando o jogador alterna entre fases.
+      this.releaseGuardResources?.();
       for(const guard of this.guards){
         if(guard.mesh)this.scene.remove(guard.mesh);
       }

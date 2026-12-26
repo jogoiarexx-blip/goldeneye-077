@@ -111,8 +111,8 @@
     const target=visual.targetHeight;
     if(Math.abs(height-target)>target*.025)
       model.scale.multiplyScalar(Math.max(.05,Math.min(20,target/height)));
-    model.updateMatrixWorld(true);
-    const after=visualBounds(model,precise);
+    // A segunda leitura de vértices só é necessária quando a escala mudou.
+    const after=Math.abs(height-target)>target*.025 ? visualBounds(model,precise) : box;
     const floorY=npc.mesh.getWorldPosition(new THREE.Vector3()).y;
     const delta=floorY-after.min.y;
     if(Number.isFinite(delta)&&Math.abs(delta)>.02)
@@ -173,7 +173,7 @@
     // Corpses can leave levelGroup before clear(); stop and release their skeleton.
     const cleanup=()=>{
       if(npc.visual?.released)return;
-      mixer.stopAllAction();mixer.uncacheRoot(model);
+      mixer.stopAllAction();mixer.uncacheRoot(actor);
       model.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()});
       npc.visual.released=true;
     };
@@ -186,7 +186,7 @@
     for(const npc of this.npcs||[])normalizeFallback(npc);
     if(typeof THREE.GLTFLoader!=='function')return;
     const level=this.levelGroup;
-    this.npcTemplates=[];
+    const cache=this.actorCache ||= new Map();
     const targets=[
       {path:'dra',npcs:this.npcs.filter(n=>id==='facility'&&n.id==='dr_doak'),label:'Dra.'},
       {path:'scientist',npcs:this.npcs.filter(n=>n.role==='scientist'&&!isResearcher(n)),label:'Cientista'},
@@ -195,15 +195,31 @@
     for(const {path,npcs,label} of targets){
       if(!npcs.length)continue;
       npcs.forEach(n=>{n.displayName=label;n.modelStatus='loading'});
-      new THREE.GLTFLoader().load('assets/models/'+path+'.glb',gltf=>{
-        if(this.levelGroup!==level){dispose(gltf.scene);return}
-        this.npcTemplates.push(gltf.scene);
+      // Uma entrada por tipo, inclusive durante o download. Só o nível mais
+      // recente recebe instâncias. Cada ator tem esqueleto e mixer próprios.
+      const use=gltf=>{
+        if(this.levelGroup!==level)return;
         for(const npc of npcs){
-          if(npc.dead||npc.corpseRemoved){npc.modelStatus='fallback';continue}
+          if(!gltf||npc.dead||npc.corpseRemoved){npc.modelStatus='fallback';continue}
           attach(npc,gltf,path);
         }
+      };
+      const entry=cache.get(path);
+      if(entry?.gltf){use(entry.gltf);continue}
+      if(entry){entry.use=use;entry.level=level;continue}
+      const pending={use,level};
+      cache.set(path,pending);
+      new THREE.GLTFLoader().load('assets/models/'+path+'.glb',gltf=>{
+        if(cache.get(path)!==pending||pending.level!==this.levelGroup){
+          if(cache.get(path)===pending)cache.delete(path);
+          dispose(gltf.scene);return;
+        }
+        cache.set(path,{gltf});
+        pending.use(gltf);
       },undefined,()=>{
-        if(this.levelGroup===level)npcs.forEach(n=>{n.modelStatus='fallback'});
+        if(cache.get(path)!==pending)return;
+        cache.delete(path);
+        pending.use(null);
       });
     }
   };
@@ -213,14 +229,22 @@
       const v=npc.visual;if(!v)continue;
       v.cleanup();npc.mesh.remove(v.model);
     }
-    // Textures and geometry are shared by the three scientist instances.
-    for(const model of this.npcTemplates||[])dispose(model);
-    this.npcTemplates=[];
+    // O cache vive apenas na sequência Facility/Silo. A saída para outro
+    // mapa invalida requisições pendentes e libera os modelos compartilhados.
+    if(!this.keepActorCache && this.actorCache){
+      for(const entry of this.actorCache.values())if(entry.gltf)dispose(entry.gltf.scene);
+      this.actorCache.clear();
+    }
     return clear.apply(this,arguments);
   };
   const build=WORLD.build;
   WORLD.build=function(id='dam'){
-    const result=build.apply(this,arguments);this.loadDoctor(id);return result;
+    this.keepActorCache=id==='facility'||id==='silo';
+    try{
+      const result=build.apply(this,arguments);
+      this.loadDoctor(id);
+      return result;
+    }finally{this.keepActorCache=false}
   };
   if(typeof window!=='undefined')window.GoldenEyeNPCScale={
     version:'3.2',visualBounds,stabilizeHeight,
@@ -251,9 +275,16 @@
         action.paused=false;
         action.timeScale=moving?1.0:close?.17:.11;
       }
-      v.mixer.update(step);
+      // LOD temporal mantém o tempo da animação e a lógica de interação.
+      const distance2=npc.mesh.position.distanceToSquared(this.player.pos);
+      const interval=distance2>38*38 ? .15 : distance2>15*15 ? .066 : 0;
+      v.animationAge=(v.animationAge||0)+step;
+      if(v.animationAge>=interval || moving || close){
+        v.mixer.update(v.animationAge);
+        v.animationAge=0;
+      }
       v.scaleCheckAge=(v.scaleCheckAge||0)+step;
-      if(v.scaleCheckAge>=.22){
+      if(v.scaleCheckAge>=(distance2>15*15 ? .8 : .35)){
         v.scaleCheckAge=0;
         stabilizeHeight(npc);
       }

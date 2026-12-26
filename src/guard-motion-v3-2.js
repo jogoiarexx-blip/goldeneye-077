@@ -30,36 +30,31 @@
       if(!geometry.boundingSphere)geometry.computeBoundingSphere();
       if(geometry.boundingSphere)geometry.boundingSphere.radius+=.24;
       bb.expandByScalar(.24);
-      parts.push({
-        attribute,base,minY:bb.min.y+.24,height,centerX:(bb.min.x+bb.max.x)*.5,
-        halfWidth
-      });
+      // Pré-calcular os pesos uma vez. Os vértices do tronco não mudam.
+      const minY=bb.min.y+.24,centerX=(bb.min.x+bb.max.x)*.5;
+      const offsets=[],weights=[];
+      for(let k=0;k<base.length;k+=3){
+        const yn=clamp((base[k+1]-minY)/height,0,1);
+        const sideX=(base[k]-centerX)/halfWidth,lateral=Math.abs(sideX);
+        const leg=(1-smooth(.38,.53,yn))*smooth(.10,.36,lateral)*clamp((.50-yn)/.50,0,1);
+        const sleeve=smooth(.49,.83,lateral)*smooth(.47,.59,yn)*(1-smooth(.77,.88,yn));
+        if(!leg&&!sleeve)continue;
+        const sign=sideX<0?1:-1;
+        offsets.push(k);
+        weights.push(sign*leg*.065,sign*sleeve*.014,sign*(leg*.18-sleeve*.09));
+      }
+      parts.push({attribute,base,offsets:new Uint32Array(offsets),weights:new Float32Array(weights)});
     });
     return {phase:0,blend:0,age:0,parts,frames:0};
   }
   function deform(motion) {
-    const stepPhase=motion.phase,blend=motion.blend;
-    for(const part of motion.parts){
-      const {attribute,base,minY,height,centerX,halfWidth}=part;
+    const sin=Math.sin(motion.phase)*motion.blend,cos=Math.cos(motion.phase)*motion.blend;
+    for(const {attribute,base,offsets,weights} of motion.parts){
       const current=attribute.array;
-      for(let k=0;k<base.length;k+=3){
-        const x=base[k],y=base[k+1],z=base[k+2];
-        const yn=clamp((y-minY)/height,0,1);
-        const sideX=(x-centerX)/Math.max(.01,halfWidth);
-        const lateral=Math.abs(sideX);
-        const phase=stepPhase+(sideX<0?0:Math.PI);
-        const stride=Math.sin(phase);
-        // Hips/upper body remain intact: only legs below the groin
-        // and sleeves outside the torso deform, with smooth transitions.
-        const leg=(1-smooth(.38,.53,yn))*smooth(.10,.36,lateral);
-        const foot=clamp((.50-yn)/.50,0,1);
-        const sleeve=smooth(.49,.83,lateral)*smooth(.47,.59,yn)*
-          (1-smooth(.77,.88,yn));
-        current[k]=x;
-        current[k+1]=y+leg*foot*.065*blend*Math.max(0,stride)+
-          sleeve*.014*blend*Math.cos(phase);
-        current[k+2]=z+leg*foot*.18*blend*stride-
-          sleeve*.09*blend*stride;
+      for(let i=0,w=0;i<offsets.length;i++,w+=3){
+        const k=offsets[i];
+        current[k+1]=base[k+1]+Math.max(0,weights[w]*sin)+weights[w+1]*cos;
+        current[k+2]=base[k+2]+weights[w+2]*sin;
       }
       attribute.needsUpdate=true;
     }
@@ -85,6 +80,12 @@
     const player=args[0],far=player&&this.pos?.distanceToSquared
       ?this.pos.distanceToSquared(player)>30*30:false;
     const interval=far?.15:.04;
+    if(!target && motion.blend<.002){
+      if(!motion.resting){motion.blend=0;deform(motion);motion.resting=true}
+      motion.age=0;
+      return result;
+    }
+    motion.resting=false;
     if(motion.age>=interval){
       motion.age=0;
       deform(motion);

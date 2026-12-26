@@ -1,0 +1,4 @@
+/* Regerar na raiz com npx tailwindcss@3.4.17 -i tools/tailwind.css -o vendor/tailwind.min.css --content './index.html,./src/*.js' --minify */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

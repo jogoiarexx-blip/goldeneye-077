@@ -34,6 +34,9 @@
   function syncDifficulty(game) {
     for (const btn of document.querySelectorAll('#screen-dossier .diff-btn')) {
       btn.setAttribute('aria-pressed', String(btn.dataset.diff === game.difficulty));
+      const cfg = MISSIONS_DATA[game.currentMissionId].difficulties[btn.dataset.diff];
+      const label = btn.querySelector('[data-objective-count]');
+      if (label && cfg) label.textContent = cfg.objectives.length + ' objetivos';
     }
   }
   function syncTabs() {
