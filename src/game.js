@@ -1730,6 +1730,8 @@
 
         window.addEventListener('keyup', (e) => {
           this.keys[e.code] = false;
+          // Após um toque, soltar Espaço pode clicar de novo no botão de pausa focado.
+          if (e.code === 'Space' && this.inCutscene()) e.preventDefault();
           if (e.code === 'Space' && this.skipSource === 'keyboard') this.cancelSceneSkip();
         });
 
