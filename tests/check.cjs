@@ -160,3 +160,4 @@ require('./combat-animations.cjs');
 require('./meshy-safe.cjs');
 require('./squad-ai.cjs');
 require('./guard-motion-v3-2.cjs');
+require('./patrol-combat.cjs');

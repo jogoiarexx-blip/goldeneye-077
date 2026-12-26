@@ -12,6 +12,16 @@ Se houver erro 404, consulte **Settings → Pages** e confirme **Source: Deploy 
 
 A página carrega Three.js, os estilos e as fontes do próprio site. Para testar localmente, sirva a raiz do repositório por HTTP.
 
+## v2.3 · Patrulhas, combate e controle das cenas
+
+Os guardas param para observar o setor ao chegar a um ponto da patrulha. A suspeita diminui quando perdem o jogador de vista. Cada guarda investiga apenas sons dentro do seu alcance e escolhe o abrigo com base na última posição conhecida. Se o caminho até a cobertura ficar bloqueado, ele abandona a manobra.
+
+Um acerto interrompe a mira do guarda. Depois de quatro disparos, ele baixa a arma para recarregar durante 1,45 s. O clarão e o recuo acompanham os disparos.
+
+Nas cenas de entrada e saída das missões, use **P**, **Start** ou o botão **Pausar** para congelar a imagem e o áudio. Use o mesmo comando para retomar. Para pular, segure **Espaço**, **A** ou o botão de pular por meio segundo. A barra sob a legenda indica o progresso da cena. A pausa não se aplica aos diálogos durante a partida.
+
+Os [testes de navegador](docs/QA-WEBGL.md) cobrem as 30 combinações de missão e dificuldade nas transições e nove combinações nos objetivos de Dam, Facility e Runway. São verificações assistidas, com saídas acionadas por código ou reposicionamento do jogador.
+
 ## v2.2 · Desempenho e estabilidade
 
 Esta versão incorpora a etapa 2.1, com correções no áudio de Statue, nas defesas de Runway, no tempo de busca, no controle analógico, no dossiê e no descarte de recursos. As sequências cinematográficas e regras de progressão foram mantidas.

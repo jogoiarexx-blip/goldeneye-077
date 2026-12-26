@@ -150,7 +150,50 @@
         return `${m}:${s}`;
       }
 
+      inCutscene() {
+        return this.appState === 'CUTSCENE_INTRO' || this.appState === 'CUTSCENE_OUTRO';
+      }
+
+      cancelSceneSkip() {
+        this.isHoldingSkip = false;
+        this.skipHoldTime = 0;
+        this.skipSource = null;
+        document.getElementById('skip-progress-bar').style.width = '0%';
+      }
+
+      setScenePause(paused) {
+        if (paused && !this.inCutscene()) return;
+        this.cancelSceneSkip();
+        this.scenePaused = paused;
+        const button = document.getElementById('btn-pause-cutscene');
+        button.textContent = paused ? 'RETOMAR [P]' : 'PAUSAR [P]';
+        button.setAttribute('aria-pressed', String(paused));
+        document.getElementById('btn-skip-cutscene').disabled = paused;
+        const ctx = this.audio.ctx;
+        if (paused && ctx?.state === 'running') {
+          this.sceneAudioHeld = true;
+          ctx.suspend().catch(() => {});
+        } else if (!paused && this.sceneAudioHeld) {
+          this.sceneAudioHeld = false;
+          ctx?.resume().catch(() => {});
+        }
+      }
+
+      updateSceneProgress(duration, dt) {
+        const fraction = Math.min(1, this.cutsceneTimer / duration);
+        document.getElementById('scene-progress').style.transform = 'scaleX(' + fraction + ')';
+        if (!this.isHoldingSkip) return false;
+        this.skipHoldTime += dt;
+        const held = Math.min(1, this.skipHoldTime / .5);
+        document.getElementById('skip-progress-bar').style.width = (held * 100) + '%';
+        return held >= 1;
+      }
+
       setScreen(screenName) {
+        if (screenName === 'screen-cutscene' || this.scenePaused || this.isHoldingSkip) {
+          this.setScenePause(false);
+          document.getElementById('scene-progress').style.transform = 'scaleX(0)';
+        }
         ['screen-dossier', 'screen-cutscene', 'screen-hud', 'screen-qwatch', 'screen-results'].forEach(id => {
           const el = document.getElementById(id);
           el.classList.add('hidden');
@@ -1065,6 +1108,7 @@
       }
 
       update(dt) {
+        if (this.scenePaused) return;
         this.updateMuzzleFlash(dt);
         // Animações ambientais contínuas (água ondulada, luzes de torre, portões e câmeras)
         if (this.appState !== 'PAUSED' && this.appState !== 'RESULTS') {
@@ -1100,13 +1144,9 @@
         // 2. Cutscene de Introdução
         if (this.appState === 'CUTSCENE_INTRO') {
           this.cutsceneTimer += dt;
-          if (this.isHoldingSkip) {
-            this.skipHoldTime += dt;
-            document.getElementById('skip-progress-bar').style.width = `${Math.min(100, (this.skipHoldTime / 0.5) * 100)}%`;
-            if (this.skipHoldTime >= 0.5) {
-              this.finishIntroCutscene();
-              return;
-            }
+          if (this.updateSceneProgress(4.2, dt)) {
+            this.finishIntroCutscene();
+            return;
           }
 
           const progress = Math.min(1, this.cutsceneTimer / 4.2);
@@ -1142,13 +1182,9 @@
         // 3. Cutscene Final da Missão
         if (this.appState === 'CUTSCENE_OUTRO') {
           this.cutsceneTimer += dt;
-          if (this.isHoldingSkip) {
-            this.skipHoldTime += dt;
-            document.getElementById('skip-progress-bar').style.width = `${Math.min(100, (this.skipHoldTime / 0.5) * 100)}%`;
-            if (this.skipHoldTime >= 0.5) {
-              this.completeMissionSuccess();
-              return;
-            }
+          if (this.updateSceneProgress(4, dt)) {
+            this.completeMissionSuccess();
+            return;
           }
 
           const p = Math.min(1, this.cutsceneTimer / 4.0);
@@ -1455,6 +1491,11 @@
         this.lastFrameTime = now;
         this.lastFrameRendered = now;
         this.pollGamepad(dt);
+        // Parar também as extensões de câmera, os efeitos e as animações.
+        if (this.scenePaused) {
+          requestAnimationFrame(t => this.loop(t));
+          return;
+        }
         this.update(dt);
         this.updateShadowBudget(now);
         this.renderer.render(this.scene, this.camera);
@@ -1466,6 +1507,7 @@
         const pads = navigator.getGamepads ? navigator.getGamepads() : [];
         const pad = Array.from(pads || []).find(p => p && p.connected);
         if (!pad) {
+          if (this.skipSource === 'pad') this.cancelSceneSkip();
           this.gamepadPrevious = {};
           this.gamepadMovement.forward = 0;
           this.gamepadMovement.right = 0;
@@ -1500,13 +1542,12 @@
           this.gamepadMovement.right = 0;
           this.gamepadAiming = false;
           if (this.appState === 'PAUSED' && edge(9)) this.togglePauseQWatch();
-          if (this.appState === 'CUTSCENE_INTRO' || this.appState === 'CUTSCENE_OUTRO') {
-            if (button(0)) this.isHoldingSkip = true;
-            else if (this.gamepadPrevious[0] && !button(0)) {
-              this.isHoldingSkip = false;
-              this.skipHoldTime = 0;
-              document.getElementById('skip-progress-bar').style.width = '0%';
-            }
+          if (this.inCutscene()) {
+            if (edge(9)) this.setScenePause(!this.scenePaused);
+            else if (!this.scenePaused && edge(0)) {
+              this.isHoldingSkip = true;
+              this.skipSource = 'pad';
+            } else if (!button(0) && this.skipSource === 'pad') this.cancelSceneSkip();
           }
         }
         for (let i = 0; i < 16; i++) this.gamepadPrevious[i] = button(i);
@@ -1559,11 +1600,23 @@
 
         // Segurar Pular Cutscene (Mouse / Touch)
         const skipBtn = document.getElementById('btn-skip-cutscene');
-        skipBtn.addEventListener('mousedown', () => { this.isHoldingSkip = true; });
-        skipBtn.addEventListener('mouseleave', () => { this.isHoldingSkip = false; this.skipHoldTime = 0; document.getElementById('skip-progress-bar').style.width = '0%'; });
-        skipBtn.addEventListener('mouseup', () => { this.isHoldingSkip = false; this.skipHoldTime = 0; document.getElementById('skip-progress-bar').style.width = '0%'; });
-        skipBtn.addEventListener('touchstart', (e) => { e.preventDefault(); this.isHoldingSkip = true; });
-        skipBtn.addEventListener('touchend', () => { this.isHoldingSkip = false; this.skipHoldTime = 0; document.getElementById('skip-progress-bar').style.width = '0%'; });
+        document.getElementById('btn-pause-cutscene').addEventListener('click', () => {
+          if (this.inCutscene()) this.setScenePause(!this.scenePaused);
+        });
+        skipBtn.addEventListener('pointerdown', event => {
+          if (event.button !== 0 || !this.inCutscene() || this.scenePaused) return;
+          event.preventDefault();
+          this.isHoldingSkip = true;
+          this.skipSource = event.pointerId;
+          if (skipBtn.hasPointerCapture?.(event.pointerId) === false) {
+            try { skipBtn.setPointerCapture(event.pointerId); } catch (_) {}
+          }
+        });
+        for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+          skipBtn.addEventListener(type, event => {
+            if (this.skipSource === event.pointerId) this.cancelSceneSkip();
+          });
+        }
 
         // Banner de Pointer Lock
         document.getElementById('pointer-lock-banner').addEventListener('click', () => {
@@ -1647,8 +1700,13 @@
           this.keys[e.code] = true;
           if (e.repeat && this.appState === 'PLAYING' && ['KeyE','KeyG','KeyF','KeyR','ControlLeft','ControlRight'].includes(e.code)) return;
 
-          if (e.code === 'Space' && (this.appState === 'CUTSCENE_INTRO' || this.appState === 'CUTSCENE_OUTRO')) {
+          if (this.inCutscene() && e.code === 'KeyP' && !e.repeat) {
+            this.setScenePause(!this.scenePaused);
+            return;
+          }
+          if (e.code === 'Space' && this.inCutscene() && !this.scenePaused && !e.repeat) {
             this.isHoldingSkip = true;
+            this.skipSource = 'keyboard';
           }
 
           if (e.code === 'Escape' || e.code === 'Tab') {
@@ -1672,11 +1730,7 @@
 
         window.addEventListener('keyup', (e) => {
           this.keys[e.code] = false;
-          if (e.code === 'Space') {
-            this.isHoldingSkip = false;
-            this.skipHoldTime = 0;
-            document.getElementById('skip-progress-bar').style.width = '0%';
-          }
+          if (e.code === 'Space' && this.skipSource === 'keyboard') this.cancelSceneSkip();
         });
 
         document.addEventListener('pointerlockchange', () => {
@@ -1713,6 +1767,7 @@
         });
 
         window.addEventListener('blur', () => {
+          if (this.inCutscene()) this.cancelSceneSkip();
           this.keys = {};
           this.mouseAiming = false;
           this.player.zoomed = false;

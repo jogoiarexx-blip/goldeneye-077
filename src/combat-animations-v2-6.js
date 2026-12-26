@@ -47,7 +47,9 @@
 
   const oldGuardUpdate = GUARD.update;
   GUARD.update = function(dt, ...args) {
-    const previousCooldown = this.fireCooldown || 0;
+    const previousShots = this.shotsFired;
+    // Remover a contribuição visual anterior antes do blend de mira.
+    if (this.weaponArmGroup) this.weaponArmGroup.rotation.x -= this.guardArmOffset || 0;
     const result = oldGuardUpdate.call(this, dt, ...args);
     const step = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.05);
     if (this.state === 'DEAD') {
@@ -63,11 +65,16 @@
       }
       return result;
     }
-    if (this.state === 'ALERTED' && this.fireCooldown > previousCooldown + 0.2)
+    if (this.shotsFired !== previousShots)
       this.guardShotKick = 1;
     this.guardShotKick = (this.guardShotKick || 0) * Math.exp(-step * 16);
-    if (this.weaponArmGroup) this.weaponArmGroup.rotation.x -= this.guardShotKick * 0.24;
-    if (this.guardMuzzle) this.guardMuzzle.visible = this.guardShotKick > 0.52;
+    const reload = this.reloadRemaining > 0 ? Math.sin(Math.PI*this.reloadRemaining/1.45) : 0;
+    this.guardArmOffset = reload*.63 - this.guardShotKick*.24;
+    if (this.weaponArmGroup) {
+      this.weaponArmGroup.rotation.x += this.guardArmOffset;
+      this.weaponArmGroup.rotation.z = -.28 * reload;
+    }
+    if (this.guardMuzzle) this.guardMuzzle.visible = this.guardShotKick > 0.40;
     this.hitReaction = Math.max(0, (this.hitReaction || 0) - step);
     const impact = Math.sin(Math.PI * this.hitReaction / 0.22) *
       (this.hitSide || 1) * 0.11;

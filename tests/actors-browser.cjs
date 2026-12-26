@@ -19,7 +19,7 @@ const assert=require('node:assert/strict');
       const g=gameInstance,l=g.levelBuilder;
       const check=(ok,msg)=>{if(!ok)throw Error(msg)};
       const models=()=>l.npcs.filter(n=>n.modelStatus);
-      check(document.querySelector('meta[name="game-version"]').content==='2.2','versão');
+      check(document.querySelector('meta[name="game-version"]').content==='2.3','versão');
       g.updateShadowBudget(performance.now());
       const sun=l.levelGroup.children.find(n=>n.isDirectionalLight&&n.castShadow);
       check(sun.shadow.mapSize.x===1024,'sombra móvel');

@@ -39,9 +39,8 @@
 
   const oldHearNoise = GUARD.hearNoise;
   GUARD.hearNoise = function(location, radius) {
-    const prevState = this.state;
     const result = oldHearNoise.call(this, location, radius);
-    if (prevState !== 'ALERTED' && this.state === 'SUSPICIOUS' &&
+    if (result && this.state === 'SUSPICIOUS' &&
         Number.isInteger(this.squadIndex) && this.lastKnownPlayerPos) {
       const target = searchSector(this, this.lastKnownPlayerPos,
         this.squadBlocks, this.squadIndex, this.squadBounds);
@@ -127,6 +126,7 @@
         if (!target) continue;
         if (mate.lastKnownPlayerPos) mate.lastKnownPlayerPos.copy(target);
         else mate.lastKnownPlayerPos = target;
+        mate.patrolLook = 0;
         mate.state = 'SUSPICIOUS';
         mate.searchTimer = Math.max(mate.searchTimer || 0, 5.0);
         mate.suspicion = Math.max(0, Math.min(mate.suspicion || 0, 0.4));

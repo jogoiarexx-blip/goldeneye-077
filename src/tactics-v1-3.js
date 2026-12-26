@@ -29,6 +29,10 @@
     }
     return true;
   }
+  function inBounds(guard,x,z) {
+    const b=guard.squadBounds;
+    return !b || (x>=b.minX+.39 && x<=b.maxX-.39 && z>=b.minZ+.39 && z<=b.maxZ-.39);
+  }
   function chooseCover(guard, player, colliders) {
     const playerEye = new THREE.Vector3(player.x, 1.55, player.z);
     let best = null, bestScore = Infinity;
@@ -53,7 +57,7 @@
       ];
       for (const [x, z] of places) {
         const distance = Math.hypot(x - guard.pos.x, z - guard.pos.z);
-        if (distance < 0.7 || distance > 7.5 || !walkable(x, z, colliders)) continue;
+        if (distance < 0.7 || distance > 7.5 || !inBounds(guard,x,z) || !walkable(x, z, colliders)) continue;
         const target = new THREE.Vector3(x, guard.pos.y, z);
         if (!pathClear(guard.pos, target, colliders)) continue;
         // Abrigo real: o volume físico bloqueia a visão do jogador para o ponto.
@@ -71,6 +75,7 @@
     if (!killed && this.state !== 'DEAD' && attackerPos) {
       this.tacticalCoverRequest = true;
       this.tacticalCoverTimer = 0;
+      this.tacticalCoverTarget = null;
     }
     return killed;
   };
@@ -80,20 +85,15 @@
   const originalGuardUpdate = GR.update;
   GR.update = function (dt, playerPos, blocks, damagePlayer) {
     if (this.state === 'DEAD') return;
-    const before = this.pos.clone();
     const coverActive = this.tacticalCoverTarget && this.tacticalCoverTimer > 0;
-    const visible = hasLineOfSight(
-      new THREE.Vector3(before.x, 1.45, before.z),
-      new THREE.Vector3(playerPos.x, playerPos.y || 1.65, playerPos.z),
-      blocks
-    );
+    const before = coverActive ? this.pos.clone() : null;
     originalGuardUpdate.call(this, dt, playerPos, blocks, damagePlayer);
     if (this.state === 'DEAD') return;
 
-    if (this.state === 'ALERTED' && !visible && this.searchTimer > 4.2 &&
+    if (this.state === 'ALERTED' && !this.canSeePlayer && this.searchTimer > 4.2 &&
         !this.tacticalCoverTarget) {
       // Após perder o contato, investigar o último setor visto, não a posição atual.
-      const base = this.lastKnownPlayerPos || before;
+      const base = this.lastKnownPlayerPos || this.pos;
       const step = this.searchVariant = ((this.searchVariant || 0) + 1) % 4;
       const offsets = [[2, 0], [0, 2], [-2, 0], [0, -2]];
       const [ox, oz] = offsets[step];
@@ -101,24 +101,25 @@
       this.state = 'SUSPICIOUS';
       this.searchTimer = 4.5;
       this.suspicion = 0;
-      this.lastKnownPlayerPos = walkable(target.x, target.z, blocks) &&
+      this.lastKnownPlayerPos = inBounds(this,target.x,target.z) && walkable(target.x, target.z, blocks) &&
         pathClear(this.pos, target, blocks) ? target : base.clone();
       this.statusOrb.material.color.setHex(0xf59e0b);
       if (this.laserSight) this.laserSight.visible = false;
     }
 
-    if (this.tacticalCoverRequest && this.state === 'ALERTED') {
+    const threat = this.lastKnownPlayerPos;
+    if (this.tacticalCoverRequest && this.state === 'ALERTED' && threat) {
       this.tacticalCoverRequest = false;
-      let target = chooseCover(this, playerPos, blocks);
+      let target = chooseCover(this, threat, blocks);
       // Sem abrigo alcançável, um desvio curto evita guardas imóveis em campo aberto.
       if (!target) {
-        const dx = playerPos.x - this.pos.x, dz = playerPos.z - this.pos.z;
+        const dx = threat.x - this.pos.x, dz = threat.z - this.pos.z;
         const len = Math.hypot(dx, dz);
         if (len > 0.1) {
           const side = ((this.searchVariant || 0) % 2 ? 1 : -1);
           const candidate = new THREE.Vector3(this.pos.x + side * dz / len * 1.5,
             this.pos.y, this.pos.z - side * dx / len * 1.5);
-          if (walkable(candidate.x, candidate.z, blocks) && pathClear(this.pos, candidate, blocks)) {
+          if (inBounds(this,candidate.x,candidate.z) && walkable(candidate.x, candidate.z, blocks) && pathClear(this.pos, candidate, blocks)) {
             target = candidate;
           }
         }
@@ -127,6 +128,7 @@
         this.tacticalCoverTarget = target;
         this.tacticalCoverTimer = 5.5;
         this.coverArrivalTimer = 0;
+        this.coverBlocked = 0;
       }
     }
 
@@ -135,17 +137,17 @@
       const direction = target.clone().sub(before);
       direction.y = 0;
       const distance = direction.length();
-      const step = Math.min(distance, 2.15 * dt);
-      if (step > 0.002) direction.multiplyScalar(step / distance);
-      // Cancela a perseguição automática nesse intervalo para não atravessar cobertura.
+      const stride = distance > 0 ? Math.min(1, 2.15 * Math.max(0,dt) / distance) : 0;
       this.pos.copy(before);
-      const nx = before.x + direction.x, nz = before.z + direction.z;
-      if (walkable(nx, nz, blocks)) {
+      const nx = before.x + direction.x*stride, nz = before.z + direction.z*stride;
+      if (inBounds(this,nx,nz) && walkable(nx,nz,blocks)) {
         this.pos.x = nx; this.pos.z = nz;
-        if (step > 0.002) this.yaw = Math.atan2(direction.x, direction.z);
+        this.coverBlocked = 0;
+      } else {
+        this.coverBlocked = (this.coverBlocked || 0) + dt;
+        if (this.coverBlocked >= .4) this.tacticalCoverTimer = 0;
       }
       this.mesh.position.copy(this.pos);
-      this.mesh.rotation.y = this.yaw;
       if (distance < 0.35) this.coverArrivalTimer += dt;
       if (this.coverArrivalTimer > 1.1) this.tacticalCoverTimer = 0;
     }

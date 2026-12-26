@@ -275,3 +275,33 @@
   #screen-dossier .mission-btn:hover,#screen-dossier #btn-start-mission:hover {transform:none}
   #screen-dossier .animate-pulse,#screen-qwatch .animate-pulse {animation:none!important}
 }
+
+/* Controles de reprodução e legendas das entradas e saídas. */
+#screen-cutscene .scene-actions {
+  pointer-events:auto;display:flex;gap:8px;align-items:stretch;
+  font:600 11px var(--mi6-font);
+}
+#screen-cutscene .scene-actions button {
+  min-height:44px;touch-action:none;font:inherit;white-space:nowrap;
+  border:1px solid #8dbdd966;border-radius:9px;padding:8px 13px;
+  background:rgba(4,13,24,.88);color:#e5f5fc;
+}
+#screen-cutscene .scene-actions button:hover {border-color:var(--mi6-ice)}
+#screen-cutscene .scene-actions button[aria-pressed=true] {color:#141b25;background:var(--mi6-gold)}
+#screen-cutscene .scene-actions button:disabled {opacity:.5}
+#screen-cutscene .scene-caption {width:min(100%,680px)}
+#screen-cutscene #cutscene-subtitle {
+  display:block;width:100%;padding:13px 18px;background:rgba(4,12,22,.92);
+  font-size:clamp(14px,1.4vw,18px);line-height:1.45;text-wrap:balance;
+  border-radius:6px 6px 0 0;
+}
+.scene-timeline {height:3px;background:#14293d;overflow:hidden}
+#scene-progress {height:100%;background:var(--mi6-gold);transform-origin:left;transform:scaleX(0)}
+@media(max-width:760px){
+  #screen-cutscene {padding:14px}
+  #screen-cutscene>div:first-child {flex-wrap:wrap;gap:8px}
+  #screen-cutscene #cutscene-tag {font-size:10px;overflow-wrap:anywhere}
+  #screen-cutscene .scene-actions {margin-left:auto;gap:5px}
+  #screen-cutscene .scene-actions button {font-size:10px;padding:6px 9px;white-space:normal}
+  #screen-cutscene .scene-caption {margin-bottom:4px}
+}

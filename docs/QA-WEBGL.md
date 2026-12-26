@@ -20,6 +20,7 @@ export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()
 node tests/stability-browser.cjs
 node tests/input-browser.cjs
 node tests/actors-browser.cjs
+node tests/scenes-browser.cjs
 node tests/objectives-browser.cjs
 node tests/player-model-browser.cjs
 node tests/campaign-browser.cjs
@@ -35,6 +36,8 @@ No PowerShell, a definição equivalente do caminho é `$env:CHROMIUM_PATH = nod
 | stability | Obstáculos, torres e danos em Runway, relógio da busca, passos, direção do áudio em Statue | A posição e a direção do jogador são controladas pelo teste |
 | input | Toque em tela pequena, deslocamento parcial e total, cancelamento e zona morta | Eventos simulados e controle virtual |
 | actors | Reutilização de GLB entre reinícios e laboratórios, altura, LOD temporal, descarte, sombras e limite de partículas | Tela móvel simulada no Chromium |
+| scenes | Entrada e saída de Dam, pausa da câmera e do som, retomada, cancelamento de toque, salto e resultados | Tela móvel simulada, controle virtual e saída acionada pelo teste |
+| patrol-combat (via check.cjs) | Sete casos de suspeita, patrulha, movimento, cobertura, ruído, disparos e recarga | Simulação em Node com obstáculos controlados |
 | objectives | Nove combinações de Dam, Facility e Runway. Saída antecipada bloqueada, leitores, itens, minas, objetivos e saída | Reposiciona o jogador nos pontos e chama a destruição dos alarmes diretamente |
 | player-model | Corpo, animações, pausa, salto e mudança de cenário | Não mede a qualidade visual de todas as sequências |
 | campaign | 30 combinações. Entrada, HUD, pausa, retomada, saída, resultado, desbloqueio após recarga e retorno a Dam | Avança o tempo por software, solicita a saída diretamente e registra um quadro de jogo por caso. Não valida trajetos completos |

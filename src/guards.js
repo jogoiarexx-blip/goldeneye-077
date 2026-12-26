@@ -55,6 +55,11 @@
         this.suspicion = 0;
         this.lastKnownPlayerPos = null;
         this.fireCooldown = 0;
+        this.shotsFired = 0;
+        this.burstCount = 0;
+        this.reloadRemaining = 0;
+        this.patrolLook = 0;
+        this.scanOrigin = 0;
         this.searchTimer = 0;
         this.walkCycle = Math.random() * Math.PI * 2;
         this.hitFlashTimer = 0;
@@ -211,6 +216,8 @@
         if (this.state === 'DEAD') return false;
         this.hp -= amount;
         this.hitFlashTimer = 0.12;
+        // Um impacto interrompe a mira sem produzir um clarão de disparo.
+        this.fireCooldown = Math.max(this.fireCooldown, 0.22);
         if (attackerPos) {
           this.lastKnownPlayerPos = attackerPos.clone();
           this.setAlerted();
@@ -228,6 +235,12 @@
 
       setAlerted() {
         if (this.state === 'DEAD') return;
+        if (this.state !== 'ALERTED') {
+          this.searchTimer = 0;
+          this.patrolLook = 0;
+          this.fireCooldown = Math.max(this.fireCooldown, .12 + ((this.squadIndex ?? 0) % 4) * .12);
+          this.squadFireSequence = true;
+        }
         this.state = 'ALERTED';
         this.statusOrb.material.color.setHex(0xef4444);
         if (this.laserSight) this.laserSight.visible = true;
@@ -237,16 +250,19 @@
         if (this.state === 'DEAD' || this.state === 'ALERTED') return;
         const dist = this.pos.distanceTo(noisePos);
         if (dist <= radius) {
+          this.patrolLook = 0;
           this.lastKnownPlayerPos = noisePos.clone();
           this.state = 'SUSPICIOUS';
           this.searchTimer = 4.0;
           this.statusOrb.material.color.setHex(0xf59e0b);
+          return true;
         }
       }
 
       update(dt, playerPos, colliders, onShootPlayer) {
         if (this.state === 'DEAD') return;
 
+        this.reloadRemaining = Math.max(0, this.reloadRemaining - dt);
         // Flash visual rápido ao sofrer impacto
         if (this.hitFlashTimer > 0) {
           this.hitFlashTimer -= dt;
@@ -291,14 +307,28 @@
           }
         }
 
+        if (!canSeePlayer && this.state !== 'ALERTED') {
+          this.suspicion = Math.max(0, this.suspicion - dt * .65);
+          if (!this.suspicion && this.state === 'PATROL') this.statusOrb.material.color.setHex(0x22c55e);
+        }
+
         // Comportamento por estado
         let isMoving = false;
         if (this.state === 'PATROL') {
           const target = this.patrolPoints[this.patrolIdx];
           const dir = this._moveDir.subVectors(target, this.pos);
           dir.y = 0;
-          if (dir.length() < 0.4) {
+          if (canSeePlayer) {
+            this.patrolLook = 0;
+            this.yaw = Math.atan2(toPlayer.x, toPlayer.z);
+          } else if (this.patrolLook > 0) {
+            this.patrolLook = Math.max(0, this.patrolLook - dt);
+            this.yaw = this.scanOrigin + .70 * Math.sin(2 * Math.PI * this.patrolLook / this.scanDuration);
+          } else if (dir.length() < 0.4) {
             this.patrolIdx = (this.patrolIdx + 1) % this.patrolPoints.length;
+            this.scanOrigin = this.yaw;
+            this.scanDuration = .8 + ((this.squadIndex ?? 0) % 4) * .12;
+            this.patrolLook = this.scanDuration;
           } else {
             dir.normalize();
             this.yaw = Math.atan2(dir.x, dir.z);
@@ -329,17 +359,27 @@
             if (lookDir.length() > 0.01) {
               this.yaw = Math.atan2(lookDir.x, lookDir.z);
             }
-            if (distToPlayer > 11 || !canSeePlayer) {
-              lookDir.normalize();
-              this.pos.addScaledVector(lookDir, 3.1 * dt);
-              isMoving = true;
+            if (this.tacticalCoverTarget && this.tacticalCoverTimer > 0) {
+              // A camada tática conduz o passo. Manter a mira na última posição observada.
+              isMoving = this.pos.distanceToSquared(this.tacticalCoverTarget) > .01;
+            } else if (!canSeePlayer || distToPlayer > 11) {
+              const distance = lookDir.length();
+              if (distance > .01) {
+                this.pos.addScaledVector(lookDir, Math.min(1, 3.1 * dt / distance));
+                isMoving = true;
+              }
             }
           }
 
           if (canSeePlayer) {
             this.fireCooldown -= dt;
-            if (this.fireCooldown <= 0) {
-              this.fireCooldown = 0.72;
+            if (this.fireCooldown <= 0 && !this.reloadRemaining) {
+              this.shotsFired++;
+              this.fireCooldown = .72;
+              if (++this.burstCount === 4) {
+                this.burstCount = 0;
+                this.reloadRemaining = 1.45;
+              }
               this.audio.playShot(false);
               const hitChance = Math.max(0.28, 0.78 - distToPlayer * 0.015);
               if (Math.random() < hitChance) {
