@@ -75,7 +75,16 @@
       ?Math.hypot(this.pos.x-x,this.pos.z-z)/step:0;
     const target=clamp(speed/1.6,0,1);
     motion.blend+=(target-motion.blend)*Math.min(1,step*9);
-    motion.phase+=step*(2.2+motion.blend*8);
+    // Uma passada a cada 1,65 m. A fase depende da distância percorrida.
+    motion.phase+=step*Math.min(3.3,speed)*Math.PI*2/1.65;
+    if(this.meshySpecialVisual){
+      const rig=this.meshySpecialVisual;
+      const loading=Math.sin(Math.PI*(this.reloadRemaining||0)/1.45);
+      rig.position.y=.019*Math.abs(Math.sin(motion.phase))*motion.blend;
+      rig.rotation.y=.045*Math.sin(motion.phase)*motion.blend;
+      const kick=Math.min(1,Math.max(0,this.guardShotKick||0));
+      rig.rotation.x=(this.state==='ALERTED'?-.018:0)-kick*.024+.046*loading+.012*motion.blend;
+    }
     motion.age+=step;
     const player=args[0],far=player&&this.pos?.distanceToSquared
       ?this.pos.distanceToSquared(player)>30*30:false;

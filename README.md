@@ -12,6 +12,16 @@ Se houver erro 404, consulte **Settings → Pages** e confirme **Source: Deploy 
 
 A página carrega Three.js, os estilos e as fontes do próprio site. Para testar localmente, sirva a raiz do repositório por HTTP.
 
+## v2.4 · Cenários e animações
+
+Os seis exteriores têm panoramas gerados localmente. Surface 1 e 2 usam horários diferentes, com pinheiros e neve suavizada. Em Statue, a lua e a linha de árvores ajudam a distinguir o parque do céu. Em Dam e nas duas missões Surface, a câmera de sombras cobre uma área maior do trajeto.
+
+As dez missões ganharam detalhes de piso. As áreas internas receberam iluminação e acabamentos revisados. O duto da Facility usa metal fosco. O terminal de emergência do Silo fica à esquerda da entrada e pode ser acionado com **E** a partir do ponto inicial. O cronômetro continua dependendo da interação.
+
+A marcha dos modelos de guarda importados acompanha a distância percorrida. Nos outros guardas, a cabeça antecipa a curva e o corpo acompanha a passada. Os impactos lançam pequenos fragmentos com limite de 16 em telas móveis com toque e 40 nos demais dispositivos. A pausa congela esses efeitos.
+
+Paredes e peças fixas com o mesmo material e configuração de sombra são agrupadas por trechos de 64 m. As colisões continuam independentes das malhas. Veja as [verificações de cena e campanha](docs/QA-WEBGL.md).
+
 ## v2.3 · Patrulhas, combate e controle das cenas
 
 Os guardas param para observar o setor ao chegar a um ponto da patrulha. A suspeita diminui quando perdem o jogador de vista. Cada guarda investiga apenas sons dentro do seu alcance e escolhe o abrigo com base na última posição conhecida. Se o caminho até a cobertura ficar bloqueado, ele abandona a manobra.

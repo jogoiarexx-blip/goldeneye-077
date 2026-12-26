@@ -69,6 +69,7 @@
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
         tex.repeat.set(1, 18);
+        tex.anisotropy = 4;
         return tex;
       }
     }
@@ -826,6 +827,7 @@
         cargo.castShadow = true;
 
         truck.add(chassis, cab, cargo);
+        cargo.name='truck-canvas';
 
         const wheelGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.35, 14);
         wheelGeo.rotateZ(Math.PI / 2);
@@ -1380,8 +1382,12 @@
         }
 
         // 1. SETOR 1: DUTO DE VENTILAÇÃO COM EXAUSTOR GIRATÓRIO & BANHEIROS CLÁSSICOS (Z = +39 a +14)
-        this.addBox(-3.2, 2.1, 33, 0.5, 4.2, 13, matSteel, true);
-        this.addBox(3.2, 2.1, 33, 0.5, 4.2, 13, matSteel, true);
+        const duct = new THREE.MeshStandardMaterial({
+          map: ProceduralTextures.createNoiseTexture('#405567', 13, 5, 2, true),
+          roughness: .82, metalness: .15
+        });
+        this.addBox(-3.2, 2.1, 33, 0.5, 4.2, 13, duct, true);
+        this.addBox(3.2, 2.1, 33, 0.5, 4.2, 13, duct, true);
         // Exaustor de ventilação giratório no início do duto
         const ventFan = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 0.22), matHazard);
         ventFan.position.set(0, 3.8, 37.5);

@@ -96,13 +96,19 @@
     }
 
     // Terminal inicial explícito. Contagem começa APENAS nesta interação.
-    const starter=new THREE.Mesh(new THREE.BoxGeometry(1.5,1,.5),red.clone());
-    starter.position.set(0,1.45,37);
+    // Manter o terminal ao alcance no início e liberar a linha de visão central.
+    const support=new THREE.Mesh(new THREE.BoxGeometry(.4,1.05,.36),steel);
+    support.position.set(-1.48,.525,37);
+    const panel=new THREE.Mesh(new THREE.BoxGeometry(1.14,.78,.42),steel);
+    panel.position.set(-1.48,1.38,37);
+    const starter=new THREE.Mesh(new THREE.BoxGeometry(.82,.38,.05),red.clone());
+    starter.position.set(-1.48,1.42,37.22);
+    this.levelGroup.add(support,panel);
     this.levelGroup.add(starter);
     this.siloState.startConsole=starter;
     this.interactables.push({
       id:'silo_start',type:'silo_start',completed:false,visualMesh:starter,
-      position:v(0,1.45,37),radius:3.2,
+      position:v(-1.48,1.42,37.22),radius:3.2,
       prompt:'Pressione [E] para ativar a missão e iniciar o cronômetro de evacuação'
     });
 

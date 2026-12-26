@@ -141,6 +141,7 @@
 
         // Cabeça, Rosto, Viseira & Quepe Militar
         const headGroup = new THREE.Group();
+        this.headGroup = headGroup;
         headGroup.position.y = 0.48;
 
         const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 14), matSkin);
@@ -408,6 +409,14 @@
         );
         const deltaYaw = Math.atan2(Math.sin(this.yaw - this.visualYaw),
                                     Math.cos(this.yaw - this.visualYaw));
+        // A cabeça antecipa curvas. O tronco compensa a passada e estabiliza a mira.
+        const loading = Math.sin(Math.PI * this.reloadRemaining / 1.45);
+        const observing = this.state !== 'ALERTED';
+        this.headGroup.rotation.y += (THREE.MathUtils.clamp(deltaYaw,-.5,.5) -
+          this.headGroup.rotation.y) * smooth(12);
+        this.headGroup.rotation.x = .27 * loading + .016 * Math.sin(this.idlePhase);
+        this.torsoGroup.rotation.y = swing * (observing ? -.16 : -.04);
+        this.torsoGroup.rotation.x = .072 * this.walkBlend + .08 * loading;
         this.visualYaw += deltaYaw * smooth(this.state === 'ALERTED' ? 14 : 10);
         this.mesh.position.copy(this.pos);
         this.mesh.rotation.y = this.visualYaw;

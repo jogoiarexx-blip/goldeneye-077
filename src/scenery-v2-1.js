@@ -101,13 +101,12 @@
       group.add(mesh);
     });
     world.sceneryReport={mission:id,walls,roofs,plinths,labels,instances:batches.reduce((n,a)=>n+a.length,0),batches:batches.filter(a=>a.length).length};
+    if(typeof MissionEnvironment!=="undefined")MissionEnvironment.install(world,id,boxes,group);
   }
   const clear=WORLD.clear;
   WORLD.clear=function(){
     // InstancedMesh owns an instance buffer in addition to geometry/material.
-    this.levelGroup?.children.filter(o=>o.name?.startsWith('scenery-v2.1-')).forEach(group=>{
-      group.traverse(o=>{if(o.isInstancedMesh)o.dispose()});
-    });
+    this.levelGroup?.traverse(o=>{if(o.isInstancedMesh)o.dispose()});
     this.sceneryReport=null;
     return clear.apply(this,arguments);
   };

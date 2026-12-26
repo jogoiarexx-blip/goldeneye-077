@@ -245,6 +245,8 @@
 
         // Reconstrói fase limpa e instancia guardas conforme missão e dificuldade
         const mission = MISSIONS_DATA[this.currentMissionId];
+        for (const {mesh} of this.sparks) this.scene.remove(mesh);
+        this.sparks.length = 0;
         this.levelBuilder.build(this.currentMissionId);
         const cfg = mission.difficulties[this.difficulty];
         this.objectives = cfg.objectives.map(o => ({
@@ -1069,11 +1071,21 @@
           this.sparkMaterials.set(hexColor, new THREE.MeshBasicMaterial({ color: hexColor }));
         }
         const limit = this.lightBudgetMobile ? 16 : 40;
-        if (this.sparks.length >= limit) this.scene.remove(this.sparks.shift().mesh);
-        const spark = new THREE.Mesh(this.sparkGeometry, this.sparkMaterials.get(hexColor));
-        spark.position.copy(pos);
-        this.scene.add(spark);
-        this.sparks.push({ mesh: spark, life: 0.16 });
+        // Estilhaços curtos com gravidade. O limite inclui todos os fragmentos.
+        const count = this.lightBudgetMobile ? 3 : 5;
+        for (let i=0;i<count;i++) {
+          const spark = this.sparks.length >= limit ? this.sparks.shift().mesh
+            : new THREE.Mesh(this.sparkGeometry, this.sparkMaterials.get(hexColor));
+          spark.material = this.sparkMaterials.get(hexColor);
+          spark.position.copy(pos);
+          const angle = i * 2.4, speed = i ? 1.3 + i * .48 : 0;
+          const velocity = new THREE.Vector3(Math.cos(angle)*speed,i ? 1.1 + i*.48 : 0,Math.sin(angle)*speed);
+          const size = i ? .34 : 1;
+          spark.scale.setScalar(size);
+          if (!spark.parent) this.scene.add(spark);
+          const duration = i ? .16 + i * .024 : .12;
+          this.sparks.push({mesh:spark,life:duration,duration,size,velocity});
+        }
       }
 
       resolvePlayerCollision(nextPos) {
@@ -1116,12 +1128,18 @@
           this.levelBuilder.updateEnvironment(dt, this.simulationTime);
         }
 
-        // Atualiza partículas de impacto
-        for (let i = this.sparks.length - 1; i >= 0; i--) {
-          this.sparks[i].life -= dt;
-          if (this.sparks[i].life <= 0) {
-            this.scene.remove(this.sparks[i].mesh);
-            this.sparks.splice(i, 1);
+        if (this.appState === 'PLAYING') {
+          for (let i = this.sparks.length - 1; i >= 0; i--) {
+            const s = this.sparks[i];
+            s.life -= dt;
+            if (s.life <= 0) {
+              this.scene.remove(s.mesh);
+              this.sparks.splice(i, 1);
+            } else {
+              s.velocity.y -= 12 * dt;
+              s.mesh.position.addScaledVector(s.velocity,dt);
+              s.mesh.scale.setScalar(s.size * s.life / s.duration);
+            }
           }
         }
 

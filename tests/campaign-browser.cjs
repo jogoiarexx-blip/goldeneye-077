@@ -88,6 +88,19 @@ fs.mkdirSync(dir,{recursive:true});
         const {calls,triangles}=g.renderer.info.render;
         check(calls>0&&triangles>0&&!g.renderer.getContext().isContextLost(),'WebGL');
         check(g.camera.position.toArray().every(Number.isFinite),'câmera');
+        const root=g.levelBuilder.levelGroup;
+        const env=g.levelBuilder.sceneryReport;
+        check(env.mission===id&&env.batched>0,'agrupamento');
+        check(root.getObjectByName('ground-detail'),'piso detalhado');
+        const open=['dam','runway','surface1','surface2','frigate','statue'].includes(id);
+        check(!!root.getObjectByName('horizon')===open,'horizonte');
+        check(!!root.getObjectByName('tree-line')===(id.startsWith('surface')||id==='statue'),'vegetação');
+        if(id==='silo'){
+          const item=g.levelBuilder.interactables.find(i=>i.id==='silo_start');
+          check(item.position.x<-.8&&item.position.distanceTo(g.player.pos)<=item.radius,'terminal');
+          g.interact();
+          check(item.completed&&g.levelBuilder.siloState.alarmStarted&&g.siloCountdown.remaining>0,'cronômetro');
+        }
         const t=g.stats.timeElapsed;
         g.togglePauseQWatch();
         screen('PAUSED','screen-qwatch');
