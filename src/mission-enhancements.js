@@ -63,6 +63,7 @@
     this.missionFx = [];
     this.facilityEmergency = false;
     // Atualiza a diretiva já no primeiro quadro jogável da nova missão.
+    this.walkMap = null;
     this.guideTick = 0.20;
     oldStart.call(this);
     this.emergencyLamps = [];
@@ -160,102 +161,99 @@
     st_flight_recorder: 'Recuperar gravador do helicóptero',
     st_exit: 'Sair do parque das estátuas'
   };
-  function guideTarget(gameInstance, id) {
-    const level = gameInstance.levelBuilder;
-    // Facility: orientar até o controle correto antes de qualquer objetivo
-    // atrás de portões. A primeira alavanca fica antes do laboratório.
-    if(gameInstance.currentMissionId==='facility'){
-      for(const [gateId,readerId] of [
-        ['fac_gate_1','open_fac_gate_1'],
-        ['fac_gate_2','open_fac_gate_2']
-      ]){
-        const gate=level.gates.find(g=>g.id===gateId);
-        const needsAccess=gateId==='fac_gate_1' ||
-          ['meet_006','destroy_tanks','facility_exit'].includes(id);
-        if(gate&&!gate.isOpen&&needsAccess){
-          const reader=level.interactables.find(i=>i.id===readerId&&!i.completed);
-          if(reader)return reader.position;
+  // A ordem do dossiê agrupa objetivos do mesmo tipo. Para caminhar, agrupar
+  // por setor e incluir as pré-condições que não aparecem no dossiê.
+  const steps = {
+    silo_start:'Ativar terminal de emergência', get_safe_key:'Chave do cofre',
+    b2_free_natalya:'Libertar Natalya', b2_personnel_log:'Registro de funcionários',
+    b2_casualty_log:'Registro de baixas', open_run_gate_1:'Destravar portão da pista',
+    open_gate_1:'Abrir portão da entrada',open_gate_2:'Abrir portão da represa',
+    s2_gate_switch:'Abrir portão norte',photo_main_screen:'Fotografar a tela',
+    photo_silo_satellite:'Fotografar satélite',disable_antenna:'Desligar antena',
+    get_plans:'Abrir cofre',surface_vent:'Torre de ventilação'
+  };
+  const readers = new Map([
+    ['fac_gate_1','open_fac_gate_1'], ['fac_gate_2','open_fac_gate_2']
+  ]);
+  game.nextDirective = function() {
+    const l=this.levelBuilder, list=[], mission=this.currentMissionId;
+    const add=(item,id,action='use',title='')=>{
+      if(!item || item.completed || item.destroyed) return;
+      const radius=action==='shoot'?4:action==='mine'?3:item.radius;
+      list.push({item,id,action,radius,aim:action==='shoot'||action==='photo',
+        label:steps[item.id]||labels[id]||title||id});
+    };
+    const byId=id=>l.interactables.find(i=>i.id===id);
+    for(const obj of this.objectives) {
+      if(obj.completed || obj.type==='civilians') continue;
+      const id=obj.id;
+      if(id==='disable_alarms') l.alarms.forEach(x=>add(x,id,'shoot'));
+      else if(id==='destroy_tanks') l.tanks.forEach(x=>add(x,id,'mine'));
+      else if(id==='destroy_emplacements') l.emplacements.forEach(x=>add(x,id,'mine'));
+      else if(id === 'frigate_rescue_hostages') {
+        for(const i of l.interactables) if(i.type==='frigate_hostage') add(i,id);
+      } else if(id==='b2_destroy_cameras') {
+        for(const i of l.interactables) if(i.type==='b2_camera'&&!i.camera.destroyed) add(i,id);
+      } else {
+        if(id==='get_plans' && !this.objectives.some(o=>o.id==='get_safe_key'))
+          add(byId('get_safe_key'),'get_safe_key');
+        if(id==='b2_compare_records') {
+          add(byId('b2_personnel_log'),id);
+          add(byId('b2_casualty_log'),id);
         }
+        if(id==='b2_escape_with_natalya'&&!l.bunker2State.freed)
+          add(byId('b2_free_natalya'),id);
+        add(byId(id),id,id.startsWith('photo_')?'photo':'use',obj.title);
       }
     }
-    // Runway: nunca enviar o jogador pela lateral quando o checkpoint
-    // principal estiver fechado; apontar para o leitor do lado de entrada.
-    const runwayGate = gameInstance.currentMissionId === 'runway'
-      ? level.gates.find(g => g.id === 'run_gate_1') : null;
-    if(runwayGate && !runwayGate.isOpen){
-      const reader=level.interactables.find(i =>
-        i.id === 'open_run_gate_1' && !i.completed);
-      if(reader)return reader.position;
+    if(mission==='silo' && !l.siloState.alarmStarted) add(byId('silo_start'),'silo_start');
+    // A sequência narrativa de Statue e o encontro antes dos tanques em
+    // Facility são obrigatórios. Em Bunker 1 o computador vem antes dos dados.
+    if(!['statue','facility','bunker1'].includes(mission))
+      list.sort((a,b)=>b.item.position.z-a.item.position.z);
+    let task=list[0];
+    if(!task) return null;
+    if(task.id==='b2_escape_with_natalya' && l.bunker2State.freed &&
+        !l.bunker2State.following && !l.bunker2State.escortReady) {
+      const item=l.bunker2State.waitItem;
+      task={item,id:item.id,radius:item.radius,action:'use',label:'Chamar Natalya'};
     }
-    // Em Surface 2 o jogador precisa abrir o checkpoint para chegar ao helicóptero.
-    const gate = gameInstance.currentMissionId === 'surface2'
-      ? level.gates.find(g => g.id === 's2_gate') : null;
-    if (gate && !gate.isOpen && (id === 's2_disable_helicopter' || id === 's2_bunker_entry')) {
-      const reader = level.interactables.find(i => i.id === 's2_gate_switch' && !i.completed);
-      if (reader) return reader.position;
+    const gate=l.gates.find(d=>!d.isOpen && task.item.position.z<d.collider.minZ);
+    if(gate) {
+      const item=readers.has(gate.id)?byId(readers.get(gate.id)):
+        l.interactables.find(i=>i.type==='gate_switch' && i.gateId===gate.id);
+      if(item && !item.completed) return {item,id:item.id,radius:item.radius,action:'use',
+        label:steps[item.id]||'Abrir porta '+(l.gates.indexOf(gate)+1)};
     }
-    let entries = [];
-    if (id === 'disable_alarms') entries = level.alarms.filter(x => !x.destroyed);
-    else if (id === 'destroy_tanks') entries = level.tanks.filter(x => !x.destroyed);
-    else if (id === 'destroy_emplacements') entries = level.emplacements.filter(x => !x.destroyed);
-    else if (id === 'frigate_rescue_hostages') entries = level.interactables.filter(x => x.type === 'frigate_hostage' && !x.completed);
-    else if (id === 'b2_destroy_cameras') entries = level.interactables.filter(x => x.type === 'b2_camera' && !x.camera.destroyed);
-    else if (id === 'b2_compare_records' && level.bunker2State &&
-             !level.bunker2State.records.compared) {
-      const r = level.bunker2State.records;
-      const nextLog = !r.personnel ? 'b2_personnel_log' : !r.casualty ?
-        'b2_casualty_log' : 'b2_compare_records';
-      entries = level.interactables.filter(x => x.id === nextLog && !x.completed);
-    }
-    else if (id === 'b2_escape_with_natalya' && level.bunker2State &&
-             !level.bunker2State.freed)
-      entries = level.interactables.filter(x => x.id === 'b2_free_natalya');
-    else entries = level.interactables.filter(x => x.id === id && !x.completed);
-    entries.sort((a, b) => gameInstance.player.pos.distanceTo(a.position) - gameInstance.player.pos.distanceTo(b.position));
-    return entries[0]?.position || null;
-  }
-  function updateGuide(gameInstance) {
-    let view = document.getElementById('mission-guide');
-    if (!view) {
-      view = document.createElement('div');
-      view.id = 'mission-guide';
-      view.style.cssText = 'position:fixed;bottom:94px;left:50%;transform:translateX(-50%);max-width:min(75vw,460px);min-width:210px;text-align:center;padding:8px 12px;border-radius:10px;background:rgba(7,11,16,.78);border:1px solid rgba(56,189,248,.32);font:600 11px/1.5 ui-monospace,monospace;color:#cbd5e1;pointer-events:none;text-shadow:0 1px 2px #000;';
+    return task;
+  };
+
+  function updateGuide(g) {
+    let view=document.getElementById('mission-guide');
+    if(!view) {
+      view=document.createElement('div');
+      view.id='mission-guide';
+      view.innerHTML='<span class="route-arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20"><path fill="currentColor" d="M10 1 18 18 10 14 2 18Z"/></svg></span><span class="route-label"></span><strong></strong>';
       document.getElementById('screen-hud').appendChild(view);
     }
-    if (gameInstance.guideEnabled === false) { view.style.display = 'none'; return; }
-    view.style.display = '';
-    const objective = gameInstance.objectives.find(o => !o.completed);
-    if (!objective) { view.textContent = 'DIRETIVAS CONCLUÍDAS'; return; }
-    const target = guideTarget(gameInstance, objective.id);
-    let distance = '';
-    if (target) {
-      const x = target.x - gameInstance.player.pos.x;
-      const z = target.z - gameInstance.player.pos.z;
-      const forward = -x * Math.sin(gameInstance.player.yaw) - z * Math.cos(gameInstance.player.yaw);
-      const right = x * Math.cos(gameInstance.player.yaw) - z * Math.sin(gameInstance.player.yaw);
-      const angle = Math.atan2(right, forward);
-      const direction = Math.abs(angle) <= Math.PI / 4 ? '↑' :
-        Math.abs(angle) >= Math.PI * 3 / 4 ? '↓' : angle > 0 ? '→' : '←';
-      distance = ' · ' + Math.round(Math.hypot(x, z)) + 'm ' + direction;
-    }
-    const gatePending = gameInstance.currentMissionId === 'surface2' &&
-      ['s2_disable_helicopter', 's2_bunker_entry'].includes(objective.id) &&
-      gameInstance.levelBuilder.gates.some(g => g.id === 's2_gate' && !g.isOpen);
-    const runwayGatePending=gameInstance.currentMissionId==='runway' &&
-      gameInstance.levelBuilder.gates.some(g => g.id === 'run_gate_1' && !g.isOpen);
-    const facilityGatePending=gameInstance.currentMissionId==='facility'
-      ? gameInstance.levelBuilder.gates.find(g=>g.id==='fac_gate_1'&&!g.isOpen)
-        ? 1 : (['meet_006','destroy_tanks','facility_exit'].includes(objective.id) &&
-          gameInstance.levelBuilder.gates.some(g=>g.id==='fac_gate_2'&&!g.isOpen))
-          ? 2 : 0
-      : 0;
-    view.textContent = facilityGatePending
-      ? 'ACESSO: ABRIR PORTA '+facilityGatePending+' DA FACILITY' + distance
-      : runwayGatePending
-        ? 'ACESSO: DESTRAVAR PORTÃO DA PISTA' + distance
-        : gatePending
-          ? 'ACESSO: ABRIR PORTÃO NORTE' + distance
-          : 'DIRETIVA: ' + (labels[objective.id] || objective.title) + distance;
+    view.hidden=g.guideEnabled===false;
+    if(view.hidden) return;
+    const task=g.nextDirective();
+    const route=task?g.walkRoute(task):{};
+    const [arrow,label,info]=view.children;
+    let text=task?.label||'Diretivas concluídas', detail='';
+    if(route.returning) text='Voltar pelo portal';
+    if(g.player.inTank && task) text+=' · tanque';
+    if(route.next) {
+      const dx=route.next.x-g.player.pos.x, dz=route.next.z-g.player.pos.z;
+      const angle=Math.atan2(dx,-dz)+g.player.yaw;
+      arrow.style.transform='rotate('+angle+'rad)';
+      detail=(route.direct?'≈ ':'')+Math.round(route.meters)+' m';
+      if(route.ready) detail={use:'USAR',photo:'MIRAR',shoot:'ATIRAR',mine:'DESTRUIR'}[task.action];
+    } else if(task) detail=route.waiting?'ABRINDO':'SEM ROTA';
+    arrow.hidden=!route.next;
+    if(label.textContent!==text) label.textContent=text;
+    if(info.textContent!==detail) info.textContent=detail;
   }
 
   const originalUpdate = game.update;

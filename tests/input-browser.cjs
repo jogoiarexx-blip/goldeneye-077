@@ -41,6 +41,22 @@ const assert=require('node:assert/strict');
     assert.ok(Math.abs(result.half*2-result.full)<.003&&result.full>.08);
     assert.equal(result.stopped,0);
     assert.ok(result.analog[0]===0&&Math.abs(result.analog[1]*2-result.analog[2])<1e-6&&result.analog[2]>.08);
+    for(const [width,height] of [[844,390],[390,844]]){
+      await p.setViewportSize({width,height});
+      await p.evaluate(()=>{
+        const el=id=>document.getElementById(id);
+        const box=id=>el(id).getBoundingClientRect();
+        const intersects=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+        const guide=box('mission-guide'), actions=box('mobile-actions');
+        const ammo=el('hud-weapon-name').parentElement.getBoundingClientRect();
+        if(!guide.width||intersects(guide,actions)||intersects(guide,ammo)||intersects(ammo,actions))
+          throw Error('Sobreposição do guia, controles ou munição');
+      });
+    }
+    await p.keyboard.press('h');
+    assert.equal(await p.locator('#mission-guide').isVisible(),false);
+    await p.keyboard.press('h');
+    assert.equal(await p.locator('#mission-guide').isVisible(),true);
     assert.deepEqual(errors,[]);
   }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

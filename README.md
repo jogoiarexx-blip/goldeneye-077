@@ -12,6 +12,14 @@ Se houver erro 404, consulte **Settings → Pages** e confirme **Source: Deploy 
 
 A página carrega Three.js, os estilos e as fontes do próprio site. Para testar localmente, sirva a raiz do repositório por HTTP.
 
+## v2.6 · Guia de rotas nas dez missões
+
+A seta indica a próxima curva a pé e estima a distância restante até o objetivo. O guia considera obstáculos e portões fechados. Ele aponta para leitores, chaves, registros e o terminal de emergência quando necessários. **H** oculta ou exibe o guia. Ao dirigir o tanque, a indicação é direta e a distância aproximada aparece com **≈**.
+
+Em Bunker 2, a escolta agora se aproxima do elevador mesmo se você parar na borda. A ação de saída tem prioridade sobre a ordem de aguardar quando os dois estão na área de extração. Se você deixou Natalya em cobertura, o guia indica onde chamá-la antes de sair.
+
+No celular, o painel de munição ocupa menos espaço e os avisos de interação usam **USAR**. A validação das rotas em Chromium cobre as três dificuldades e está descrita em [QA WebGL](docs/QA-WEBGL.md).
+
 ## v2.5 · Rede de retransmissores e combate
 
 Cada missão ganhou um setor opcional ligado ao início do mapa. Vire-se e procure a passagem **REDE**. O dossiê e o relógio mostram a sequência dos painéis. Ative cada letra na ordem com **E**, **Usar** ou **X** no controle. Se uma letra se repetir, acione o painel de novo. Uma letra errada reinicia apenas a sequência. Quando o cofre abrir, recolha o núcleo e volte pela mesma passagem.

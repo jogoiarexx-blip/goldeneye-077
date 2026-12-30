@@ -83,7 +83,8 @@ fs.mkdirSync(dir,{recursive:true});
         check(g.objectives.length===cfg.objectives.length&&g.guards.length>0,'objetivos ou guardas');
         g.update(.02);
         const guide=get('#mission-guide')?.textContent;
-        check(guide && (id==='runway'||!guide.includes('PORTÃO DA PISTA')),'diretiva anterior');
+        check(guide && guide.includes(g.nextDirective().label) &&
+          !guide.includes('SEM ROTA'),'diretiva anterior ou sem rota');
         g.updateShadowBudget(performance.now());g.renderer.render(g.scene,g.camera);
         const {calls,triangles}=g.renderer.info.render;
         check(calls>0&&triangles>0&&!g.renderer.getContext().isContextLost(),'WebGL');

@@ -315,3 +315,21 @@
 #load-track{position:absolute;top:calc(50% + 28px);left:50%;transform:translateX(-50%);width:84px;background:#031120c9;height:4px}
 #load-track div{height:100%;background:#ffcf6b;transform-origin:left}
 @media(max-width:750px),(max-height:480px){#relay-hud{font-size:9px;top:50px;right:8px;padding:4px 6px}}
+
+/* A indicação de uso tem prioridade sobre a rota no mesmo espaço do HUD. */
+#mission-guide:not([hidden]) {
+  position:absolute;left:50%;bottom:96px;transform:translateX(-50%);
+  display:flex;align-items:center;gap:10px;max-width:min(76vw,480px);width:max-content;
+  padding:6px 13px;border:1px solid #6dbdd64f;border-radius:6px;background:#07131de8;
+  color:#e4eff5;font:600 12px/1.25 ui-monospace,monospace;pointer-events:none;
+}
+#mission-guide .route-arrow{color:#70f5db;flex-shrink:0}
+#mission-guide strong{color:#70f5db;white-space:nowrap;font-size:11px}
+#hud-interact-prompt:not(.hidden) ~ #mission-guide{visibility:hidden}
+@media(max-height:500px),(pointer:coarse) {
+  #mission-guide:not([hidden]){bottom:calc(70px + env(safe-area-inset-bottom,0px));font-size:10px;gap:6px;padding:4px 8px;max-width:42vw}
+  #mission-guide strong{font-size:10px}
+}
+@media(pointer:coarse) and (orientation:portrait){
+  #mission-guide:not([hidden]){max-width:90vw;bottom:auto;top:calc(94px + env(safe-area-inset-top,0px))}
+}

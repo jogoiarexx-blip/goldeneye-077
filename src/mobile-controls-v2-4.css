@@ -92,11 +92,19 @@
  #mobile-actions #mobile-fire{font-size:11px}
 }
 @media(pointer:coarse) and (max-height:460px) {
- #mobile-actions {bottom:calc(67px + env(safe-area-inset-bottom,0px))}
- #mobile-joystick {bottom:calc(75px + env(safe-area-inset-bottom,0px))}
+ #mobile-actions {bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+ #mobile-joystick {bottom:calc(89px + env(safe-area-inset-bottom,0px))}
  #screen-hud .fixed.bottom-4>div {padding:5px}
- #screen-hud #hud-interact-prompt {bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+ #screen-hud #hud-interact-prompt {max-width:40vw;bottom:calc(76px + env(safe-area-inset-bottom,0px));padding:5px 8px}
+ #screen-hud #hud-weapon-name {font-size:10px}
+ #screen-hud #hud-gadget-info {font-size:9px}
 }
 @media(pointer:coarse) and (orientation:portrait) {
  #mobile-look-zone {width:53%;top:80px}
+ #screen-hud #hud-interact-prompt {bottom:auto;top:calc(94px + env(safe-area-inset-top,0px));max-width:90vw;width:max-content;text-align:center}
+}
+
+@media(pointer:coarse) and (max-height:355px) {
+ #mobile-actions {grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,45px);gap:4px}
+ #mobile-joystick {width:100px;height:100px}
 }

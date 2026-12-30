@@ -485,7 +485,10 @@
           document.getElementById('hud-ammo-reserve').textContent = w.reserve.toString().padStart(2, '0');
         }
         const gadgetInfo = document.getElementById('hud-gadget-info');
-        if (gadgetInfo) {
+        if (gadgetInfo && this.mi6Touch?.enabled) {
+          gadgetInfo.textContent = this.player.inTank ? 'USAR PARA SAIR'
+            : `MINAS ${this.player.remoteMines} · ${this.player.placedMines.length} ATIVAS`;
+        } else if (gadgetInfo) {
           gadgetInfo.textContent = this.player.inTank
             ? 'MODO TANQUE ATIVO • [E] SAIR DO VEÍCULO'
             : `MINAS REMOTAS [G]/[F]: ${this.player.remoteMines} (${this.player.placedMines.length} ATIVAS)`;
@@ -1451,23 +1454,15 @@
 
         // Verifica prompt contextual de interação ([E])
         const promptEl = document.getElementById('hud-interact-prompt');
-        let activePrompt = null;
-
-        for (const item of this.levelBuilder.interactables) {
-          if (this.player.pos.distanceTo(item.position) <= item.radius) {
-            if (item.type === 'gate_switch' && !item.completed) {
-              activePrompt = item.prompt;
-            } else if (item.type === 'exit') {
-              activePrompt = item.prompt;
-            } else if (!item.completed) {
-              activePrompt = item.prompt;
-            }
-            break;
-          }
-        }
-
+        const nearby = this.currentMissionId==='bunker2' ? this.bunkerAction() :
+          this.levelBuilder.interactables.find(item=>
+            (!item.completed || item.type==='exit') && item.radius>0 &&
+            this.player.pos.distanceTo(item.position)<=item.radius);
+        const activePrompt = nearby?.prompt;
         if (activePrompt) {
-          promptEl.textContent = activePrompt;
+          const promptText = this.mi6Touch?.enabled ?
+            activePrompt.replace(/Pressione \[E\]/i,'Toque em USAR') : activePrompt;
+          if (promptEl.textContent!==promptText) promptEl.textContent = promptText;
           promptEl.classList.remove('hidden');
         } else {
           promptEl.classList.add('hidden');

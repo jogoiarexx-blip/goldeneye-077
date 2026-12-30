@@ -394,14 +394,30 @@
     return !!exit&&st.natalya.position.distanceTo(exit.position)<=4.8;
   }
   const oldInteract=GAME.interact;
+  GAME.bunkerAction=function(){
+    const st=this.levelBuilder.bunker2State;
+    let nearest=null,best=Infinity,order=null;
+    for(const item of this.levelBuilder.interactables){
+      if(item.completed && item.type!=='exit')continue;
+      const d=this.player.pos.distanceTo(item.position);
+      if(d>item.radius)continue;
+      if(item.type==='ally_order'){
+        order=item;
+        order.prompt=st.following?'Pressione [E] para Natalya aguardar':'Pressione [E] para Natalya seguir';
+      } else if(d<best){
+        nearest=item;
+        best=d;
+      }
+    }
+    // Se ficou aguardando junto ao elevador, permitir retomar a escolta.
+    if(nearest?.type==='exit' && order && !st.following && !natalyaCloseToDoor(this))return order;
+    return nearest||order;
+  };
   GAME.interact=function(){
     if(this.currentMissionId!==ID||this.appState!=='PLAYING')
       return oldInteract.call(this);
     const st=this.levelBuilder.bunker2State;
-    // Prioridade do leitor ou console mais próximo, sem ativação de outro objeto.
-    const items=this.levelBuilder.interactables.filter(x=>!x.completed||x.type==='exit'||x.type==='ally_order');
-    items.sort((a,b)=>this.player.pos.distanceTo(a.position)-this.player.pos.distanceTo(b.position));
-    const item=items.find(x=>this.player.pos.distanceTo(x.position)<=x.radius);
+    const item=this.bunkerAction();
     if(!item)return;
     const id=item.id;
     if(item.type==='gate_switch')return oldInteract.call(this);
@@ -498,7 +514,12 @@
     const player=game.player.pos;
     // Evita avançar além do jogador e aguarda em cobertura quando necessário.
     const distance=npc.position.distanceTo(player);
-    if(distance<3.1){
+    // No último trecho a distância de formação não deve impedir a extração
+    // quando o jogador espera na borda do elevador.
+    const exit=st.routeIndex===route.length-1 &&
+      game.levelBuilder.interactables.find(i=>i.id==='b2_escape_with_natalya');
+    const arriving=exit && player.distanceTo(exit.position)<=exit.radius && !st.escortReady;
+    if(distance<3.1 && !arriving){
       npc.mesh.scale.y=THREE.MathUtils.lerp(npc.mesh.scale.y,.85,Math.min(1,dt*6));
       return;
     }

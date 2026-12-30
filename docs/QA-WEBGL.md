@@ -24,6 +24,7 @@ node tests/scenes-browser.cjs
 node tests/field-browser.cjs
 node tests/relay-browser.cjs
 node tests/objectives-browser.cjs
+node tests/routes-browser.cjs
 node tests/player-model-browser.cjs
 node tests/campaign-browser.cjs
 node tests/benchmark-browser.cjs
@@ -43,6 +44,7 @@ No PowerShell, a definição equivalente do caminho é `$env:CHROMIUM_PATH = nod
 | relay | Percurso até o cofre e de volta nas dez fases, senha incorreta e correta, porta fechada, coleta única e persistência após recarregar | Simula teclas pelo estado do jogo e neutraliza o dano ao jogador. Mantém os colisores e a IA. Não completa a campanha principal |
 | field | Modelos, recarga, pausa, cancelamento, luneta, disparos, marcas, explosões, limites e descarte | Desbloqueia a arma de precisão no perfil temporário. Usa o estado de disparo contínuo e aciona uma detonação por código |
 | objectives | Nove combinações de Dam, Facility e Runway. Saída antecipada bloqueada, leitores, itens, minas, objetivos e saída | Reposiciona o jogador nos pontos e chama a destruição dos alarmes diretamente |
+| routes | Percorre as dez missões nas três dificuldades pelo guia a pé. Verifica as interações, alarmes por disparo, minas, fotografias, tarefas temporizadas, escolta, cenas finais e recordes. Cada dificuldade começa com o armazenamento local limpo | Simula avanço, mira e ações pelo estado do jogo com passos de 50 ms. Neutraliza dano ao jogador e à escolta no teste. Não mede dificuldade ou FPS |
 | player-model | Corpo, animações, pausa, salto e mudança de cenário | Não mede a qualidade visual de todas as sequências |
 | campaign | 30 combinações. Entrada, HUD, pausa, retomada, saída, resultado, desbloqueio após recarga e retorno a Dam. Verifica agrupamento, piso, horizonte e vegetação. Ativa o terminal de Silo da posição inicial nas três dificuldades | Avança o tempo por software, solicita a saída diretamente e registra um quadro de jogo por caso. Não valida trajetos completos |
 | benchmark | Cadência de quadros nas três missões iniciais, chamadas de desenho, triângulos e recursos registrados | Amostra parada no início de cada missão. Não equivale a um combate ou a um teste em telefone |
