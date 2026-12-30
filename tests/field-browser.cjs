@@ -14,7 +14,9 @@ const assert=require('node:assert/strict');
       const check=(ok,msg)=>{if(!ok)throw Error(msg)};
       const advance=n=>{for(let i=0;i<n;i++)g.update(.05)};
       const draw=()=>{g.renderer.render(g.scene,g.camera);check(!g.renderer.getContext().getError(),'WebGL')};
-      g.startMission();g.update(.2);draw();
+      g.startMission();
+      check(g.audio.ambience.id==='dam','som ao iniciar');
+      g.update(.2);draw();
       g.isHoldingSkip=true;advance(12);
       check(g.appState==='PLAYING'&&Math.abs(g.camera.rotation.z)<.001,'câmera após pular');
       g.player.weapons[2].unlocked=true;
@@ -59,8 +61,8 @@ const assert=require('node:assert/strict');
       for(let i=0;i<15;i++)fx.burst(barrel.position);
       check(fx.bursts.length===fx.maxBursts,'limite de explosões');
       const phase=fx.bursts[0].t;
-      g.togglePauseQWatch();advance(8);check(fx.bursts[0].t===phase,'pausa da explosão');
-      g.togglePauseQWatch();advance(35);check(!fx.cloud.visible&&!fx.bursts.length,'expiração');
+      g.togglePauseQWatch();check(!g.audio.ambience,'pausa do ambiente');advance(8);check(fx.bursts[0].t===phase,'pausa da explosão');
+      g.togglePauseQWatch();check(g.audio.ambience.id==='dam','retomada do ambiente');advance(35);check(!fx.cloud.visible&&!fx.bursts.length,'expiração');
       let disposed=0;
       for(const item of [fx.marks.material.map,fx.marks,fx.cloud.geometry,fx.cloud.material])
         item.addEventListener('dispose',()=>disposed++);
@@ -69,7 +71,7 @@ const assert=require('node:assert/strict');
       return {weapons:3,wall:fx.limit,blasts:fx.maxBursts,disposed};
     });
     await p.evaluate(()=>{
-      for(const [key,value] of [['effects',37],['music',0]]) {
+      for(const [key,value] of [['effects',37],['music',0],['ambience',28]]) {
         const slider=document.getElementById('volume-'+key);
         slider.value=value;
         slider.dispatchEvent(new Event('input'));
@@ -79,7 +81,7 @@ const assert=require('node:assert/strict');
         throw Error('Controles de áudio fora de sincronia');
     });
     await p.reload();
-    assert.deepEqual(await p.evaluate(()=>gameInstance.audio.levels),{effects:37,music:0});
+    assert.deepEqual(await p.evaluate(()=>gameInstance.audio.levels),{effects:37,music:0,ambience:28});
     assert.equal(await p.locator('#val-effects').textContent(),'37%');
     assert.equal(await p.locator('#val-music').textContent(),'0%');
     assert.deepEqual(errors,[]);console.log('OK',result);
