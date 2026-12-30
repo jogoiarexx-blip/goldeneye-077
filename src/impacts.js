@@ -44,6 +44,7 @@ class ImpactSystem {
     if(!found)return;
     const metal=level.gates.some(g=>g.collider===found)||found===level.annex?.block;
     const p=this.point,n=this.normal;
+    this.game.audio.playImpact?.(metal,p);
     const sides=[p.x-found.minX,found.maxX-p.x,p.y-found.minY,found.maxY-p.y,p.z-found.minZ,found.maxZ-p.z];
     const face=sides.indexOf(Math.min(...sides));
     n.set(0,0,0).setComponent(face>>1,face%2?1:-1);
@@ -79,7 +80,7 @@ class ImpactSystem {
     if(!this.cloud)this.particles();
     if(this.bursts.length===this.maxBursts)this.bursts.shift();
     this.bursts.push({pos:pos.clone(),scale,t:0});
-    this.game.audio.playBlast?.();
+    this.game.audio.playBlast?.(pos);
     this.step(0);
   }
   step(dt){

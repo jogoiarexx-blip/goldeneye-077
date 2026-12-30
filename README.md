@@ -12,6 +12,12 @@ Se houver erro 404, consulte **Settings → Pages** e confirme **Source: Deploy 
 
 A página carrega Three.js, os estilos e as fontes do próprio site. Para testar localmente, sirva a raiz do repositório por HTTP.
 
+## v2.6.2 · Áudio de combate
+
+Na pausa, abra **Ajustes** para regular efeitos sonoros e música separadamente. Os controles começam em 90% e 65% e o navegador salva os valores quando possível. O botão de som geral preserva essa combinação.
+
+Os disparos dos guardas e torres acompanham a direção da câmera e a distância. A PP7, a KF7, o rifle de precisão e o canhão usam sons distintos. Os passos variam entre neve, piso metálico e chão comum, ficam mais suaves ao agachar e dependem do deslocamento após a colisão. Todos os efeitos usam Web Audio localmente.
+
 ## v2.6.1 · Retomada da campanha
 
 Ao iniciar uma missão, o jogo guarda a fase e a dificuldade no navegador. Se você fechar a página ou perder, o dossiê volta à mesma missão para uma nova tentativa desde o início. Depois de uma vitória, ele seleciona a próxima missão. Ao terminar Statue, ela continua selecionada para repetir. Consultar outro dossiê não altera a retomada.

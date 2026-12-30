@@ -11,6 +11,6 @@ vm.runInContext(fs.readFileSync(require.resolve('../src/audio.js'),'utf8')+'\nth
 let buffers=0,sources=0;
 const param=()=>({setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}});
 const node=()=>({connect(){},disconnect(){},start(){},stop(){},frequency:param(),gain:param(),Q:param()});
-const audio=new context.Audio();audio.ctx={currentTime:1,sampleRate:44100,destination:{},createOscillator:node,createGain:node,createBiquadFilter:node,createBuffer(){buffers++;return {getChannelData:()=>new Float32Array(11025)}},createBufferSource(){sources++;return node()}};
+const audio=new context.Audio();audio.ctx={currentTime:1,sampleRate:44100,destination:{},createDynamicsCompressor:()=>({...node(),threshold:{},knee:{},ratio:{},attack:{},release:{}}),createOscillator:node,createGain:node,createBiquadFilter:node,createBuffer(){buffers++;return {getChannelData:()=>new Float32Array(11025)}},createBufferSource(){sources++;return node()}};
 audio.playShot(false);audio.playShot(true);assert.equal(sources,2,'noise layer for both weapons');assert.equal(buffers,1,'noise buffer reused');audio.enabled=false;audio.playShot(false);assert.equal(sources,2,'mute respected');
 console.log('OK combat: bounded reusable flash, pause/expiry, cached shot noise and mute.');

@@ -68,6 +68,20 @@ const assert=require('node:assert/strict');
       check(disposed===4&&g.effects.hits===0&&!g.muzzleFlash.visible,'reinício');
       return {weapons:3,wall:fx.limit,blasts:fx.maxBursts,disposed};
     });
+    await p.evaluate(()=>{
+      for(const [key,value] of [['effects',37],['music',0]]) {
+        const slider=document.getElementById('volume-'+key);
+        slider.value=value;
+        slider.dispatchEvent(new Event('input'));
+      }
+      document.getElementById('btn-qwatch-audio').click();
+      if(gameInstance.audio.enabled || document.getElementById('btn-audio-toggle').textContent!=='SOM: OFF')
+        throw Error('Controles de áudio fora de sincronia');
+    });
+    await p.reload();
+    assert.deepEqual(await p.evaluate(()=>gameInstance.audio.levels),{effects:37,music:0});
+    assert.equal(await p.locator('#val-effects').textContent(),'37%');
+    assert.equal(await p.locator('#val-music').textContent(),'0%');
     assert.deepEqual(errors,[]);console.log('OK',result);
   }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

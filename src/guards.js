@@ -381,7 +381,7 @@
                 this.burstCount = 0;
                 this.reloadRemaining = 1.45;
               }
-              this.audio.playShot(false);
+              this.audio.playShot(false, 'guard', this.pos);
               const hitChance = Math.max(0.28, 0.78 - distToPlayer * 0.015);
               if (Math.random() < hitChance) {
                 onShootPlayer(this.damage);

@@ -21,6 +21,7 @@ node tests/stability-browser.cjs
 node tests/input-browser.cjs
 node tests/actors-browser.cjs
 node tests/scenes-browser.cjs
+node tests/audio-browser.cjs
 node tests/field-browser.cjs
 node tests/relay-browser.cjs
 node tests/objectives-browser.cjs

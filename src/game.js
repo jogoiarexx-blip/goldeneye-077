@@ -262,6 +262,8 @@
 
       startMission() {
         this.audio.init();
+        this.audio.listener = this.player;
+        this.stepDistance = 0;
         this.audio.startMusic();
         this.audio.combatIntensity = false;
 
@@ -559,7 +561,6 @@
 
       detonateRemoteMines() {
         if (this.appState !== 'PLAYING' || this.player.placedMines.length === 0) return;
-        this.audio.playShot(false);
         this.notifyHUD(`DETONANDO ${this.player.placedMines.length} MINA(S) REMOTA(S)!`);
 
         while (this.player.placedMines.length > 0) {
@@ -602,7 +603,7 @@
         if (this.player.inTank) {
           this.player.fireTimer = 0.85;
           this.stats.shotsFired++;
-          this.audio.playShot(false);
+          this.audio.playShot(false, 'tank');
 
           const raycaster = new THREE.Raycaster();
           raycaster.setFromCamera(new THREE.Vector2(0, 0), this.camera);
@@ -650,7 +651,7 @@
         w.clip--;
         this.player.fireTimer = w.fireRate;
         this.stats.shotsFired++;
-        this.audio.playShot(w.silenced);
+        this.audio.playShot(w.silenced, w.id);
         this.showMuzzleFlash(w.silenced);
 
         // Animação de recuo na arma em 1ª pessoa
@@ -818,7 +819,6 @@
         if (barrel.exploded) return;
         barrel.exploded = true;
         barrel.mesh.visible = false;
-        this.audio.playShot(false);
         this.effects?.burst(barrel.position);
         this.spawnSpark(barrel.position, 0xf97316);
         this.notifyHUD('DETONAÇÃO DE BARRIL EXPLOSIVO!');
@@ -850,7 +850,6 @@
           emp.turret.material.color.setHex(0x1f2937);
           emp.mesh.rotation.z = 0.25;
           emp.mesh.scale.set(1, 0.55, 1);
-          this.audio.playShot(false);
 
           const destroyedCount = this.levelBuilder.emplacements.filter(e => e.destroyed).length;
           const totalEmps = this.levelBuilder.emplacements.length;
@@ -878,7 +877,6 @@
           tank.glass.material.color.setHex(0x1f2937);
           tank.glass.material.emissive.setHex(0x000000);
           tank.mesh.scale.set(1, 0.45, 1);
-          this.audio.playShot(false);
 
           const destroyedCount = this.levelBuilder.tanks.filter(t => t.destroyed).length;
           const totalTanks = this.levelBuilder.tanks.length;
@@ -1329,6 +1327,15 @@
 
           const nextPos = this.player.pos.clone().add(velocity);
           this.resolvePlayerCollision(nextPos);
+          if (!this.player.inTank) {
+            const p = this.player;
+            this.stepDistance += Math.hypot(nextPos.x-p.pos.x,nextPos.z-p.pos.z);
+            const strideLength = p.crouched ? 1.02 : 1.42;
+            if (this.stepDistance >= strideLength) {
+              this.stepDistance %= strideLength;
+              this.audio.playStep?.(this.currentMissionId,p.crouched);
+            }
+          }
           this.player.pos.copy(nextPos);
         }
 
@@ -1376,7 +1383,7 @@
             emp.fireCooldown -= dt;
             if (emp.fireCooldown <= 0) {
               emp.fireCooldown = emp.kind === 'missile' ? 2.2 : 0.95;
-              this.audio.playShot(false);
+              this.audio.playShot(false, emp.kind, emp.position);
               this.spawnSpark(emp.position.clone().add(new THREE.Vector3(0, 0.6, 0)), 0xfacc15);
               if (Math.random() < 0.45) {
                 this.damagePlayer(this.player.inTank ? 3 : (emp.kind === 'missile' ? 16 : 9));
@@ -1659,12 +1666,27 @@
           });
         });
 
-        // Toggle de Áudio
-        document.getElementById('btn-audio-toggle').addEventListener('click', (e) => {
+        const menuSound = document.getElementById('btn-audio-toggle');
+        const watchSound = document.getElementById('btn-qwatch-audio');
+        const toggleAudio = () => {
           this.audio.init();
           const on = this.audio.toggle();
-          e.target.textContent = on ? 'SOM: ON' : 'SOM: OFF';
-        });
+          menuSound.textContent = on ? 'SOM: ON' : 'SOM: OFF';
+          watchSound.textContent = on ? 'ATIVADO' : 'DESATIVADO';
+        };
+        menuSound.addEventListener('click', toggleAudio);
+        watchSound.addEventListener('click', toggleAudio);
+        for (const key of ['effects','music']) {
+          const slider = document.getElementById('volume-'+key);
+          const label = document.getElementById('val-'+key);
+          if (!slider || !label) continue;
+          slider.value = this.audio.levels[key];
+          label.textContent = slider.value+'%';
+          slider.addEventListener('input', () => {
+            this.audio.setVolume(key, Number(slider.value));
+            label.textContent = slider.value+'%';
+          });
+        }
 
         // Botão Iniciar Missão
         document.getElementById('btn-start-mission').addEventListener('click', () => this.startMission());
@@ -1719,13 +1741,6 @@
           this.camera.fov = this.player.baseFov;
           this.camera.updateProjectionMatrix();
           document.getElementById('val-fov').textContent = `${this.player.baseFov}°`;
-        });
-
-        document.getElementById('btn-qwatch-audio').addEventListener('click', (e) => {
-          this.audio.init();
-          const on = this.audio.toggle();
-          e.target.textContent = on ? 'ATIVADO' : 'DESATIVADO';
-          document.getElementById('btn-audio-toggle').textContent = on ? 'SOM: ON' : 'SOM: OFF';
         });
 
         // Botões Q Watch (Pausa)

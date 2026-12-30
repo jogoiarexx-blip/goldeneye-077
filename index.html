@@ -439,6 +439,20 @@
             ATIVADO
           </button>
         </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="flex justify-between text-xs font-mono-tech mb-1.5">
+            <label for="volume-effects" class="text-slate-300">EFEITOS SONOROS</label>
+            <output for="volume-effects" id="val-effects" class="text-sky-400 font-bold">90%</output>
+          </div>
+          <input id="volume-effects" type="range" min="0" max="100" value="90" class="w-full accent-sky-400 cursor-pointer" />
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="flex justify-between text-xs font-mono-tech mb-1.5">
+            <label for="volume-music" class="text-slate-300">MÚSICA</label>
+            <output for="volume-music" id="val-music" class="text-sky-400 font-bold">65%</output>
+          </div>
+          <input id="volume-music" type="range" min="0" max="100" value="65" class="w-full accent-sky-400 cursor-pointer" />
+        </div>
       </div>
 
       <!-- Ações do Q Watch -->
