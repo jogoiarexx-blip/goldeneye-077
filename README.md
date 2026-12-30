@@ -12,6 +12,27 @@ Se houver erro 404, consulte **Settings → Pages** e confirme **Source: Deploy 
 
 A página carrega Three.js, os estilos e as fontes do próprio site. Para testar localmente, sirva a raiz do repositório por HTTP.
 
+## v3.4.0 · Campanha e controles
+
+### Continuar uma missão
+
+Escolha a missão e a dificuldade no dossiê. **Retomar** mostra o tempo do último ponto salvo. **Iniciar operação** começa uma tentativa do início. A pausa também oferece **Salvar ponto** e **Retomar**. Ao perder, você pode tentar novamente a partir do ponto salvo. Uma vitória limpa o ponto daquela missão e dificuldade.
+
+O salvamento automático ocorre após avanços em objetivos, interações e portões. Durante a recarga, diálogos, downloads, desarme, condução do tanque ou com minas ativas, o jogo espera uma situação válida. Nos 12 segundos finais de Silo, o ponto anterior fica preservado. Os dados ficam neste navegador. Com armazenamento indisponível, o ponto vale apenas nesta sessão. A retomada reconstrói a missão e restaura o progresso, inclusive danos, munição, portas, baixas, escolta e tempo. Animações, partículas e sons em andamento recomeçam.
+
+### Ajustes
+
+- Mova o dedo sobre **Atirar** para corrigir a mira sem soltar o disparo. A assistência opcional corrige levemente tiros próximos a um guarda visível. Use o modo canhoto para inverter os grupos. Ajuste tamanho, opacidade e posição em **Pausa → Ajustes**.
+- Mouse, toque e controle têm sensibilidades independentes. No controle, use cima e baixo para navegar, esquerda e direita para mudar valores e o botão de confirmação para alternar opções.
+- A qualidade automática regula a resolução. Baixa limita a resolução interna, corta sombras dinâmicas e reduz efeitos. Média usa no máximo um pixel por pixel CSS. Alta permite até 1,5. O monitor mostra FPS, texturas e geometrias e, quando disponível, uma estimativa da memória JavaScript.
+- O rádio usa ruídos e mensagens legendadas. Passos indicam direção, portas fazem som e a respiração aumenta com pouca vida. Efeitos hápticos dependem do navegador.
+
+### Medalhas e combate
+
+Conclua uma missão para ganhar sua medalha, vença sem alarmes para **Fantasma** e termine na dificuldade 00 Agent para **Elite**. Três missões diferentes com medalha liberam o tema dourado nos ajustes. O progresso anterior de desbloqueios e tempos permanece disponível, e as medalhas contam a partir desta versão.
+
+A KF7 perde precisão em rajadas longas. Agachar e mirar reduzem a dispersão. Guardas usam coberturas e tentam flanquear em Secret Agent e 00 Agent. Em Agent, há uma janela maior para reagir. Em Bunker 2, a escolta acelera ao ficar para trás. Luminárias de teto compatíveis podem ser quebradas.
+
 ## v2.6.3 · Som ambiente
 
 As dez missões usam perfis de ambiente estéreo. A represa simula água corrente, as áreas de neve usam rajadas de vento e os interiores combinam ventilação e vibração mecânica. As camadas compartilham um único buffer de ruído de 500 KiB, gerado localmente. Durante o combate, o volume ambiente diminui e volta aos poucos quando o alerta termina.
@@ -24,7 +45,7 @@ Na pausa, abra **Ajustes** para regular efeitos sonoros e música separadamente.
 
 Os disparos dos guardas e torres acompanham a direção da câmera e a distância. A PP7, a KF7, o rifle de precisão e o canhão usam sons distintos. Os passos variam entre neve, piso metálico e chão comum, ficam mais suaves ao agachar e dependem do deslocamento após a colisão. Todos os efeitos usam Web Audio localmente.
 
-## v2.6.1 · Retomada da campanha
+## v2.6.1 · Retomada da campanha antes dos pontos de retorno
 
 Ao iniciar uma missão, o jogo guarda a fase e a dificuldade no navegador. Se você fechar a página ou perder, o dossiê volta à mesma missão para uma nova tentativa desde o início. Depois de uma vitória, ele seleciona a próxima missão. Ao terminar Statue, ela continua selecionada para repetir. Consultar outro dossiê não altera a retomada.
 

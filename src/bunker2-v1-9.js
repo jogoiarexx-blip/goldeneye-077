@@ -539,7 +539,8 @@
       st.escortReady=natalyaCloseToDoor(game);
       return;
     }
-    const pace=distance>20?4.65:distance>11?3.75:2.85;
+    // A escolta acelera quando perde distância, mantendo o mesmo trajeto e colisões.
+    const pace=distance>20?5.2:distance>11?4.35:2.85;
     const step=Math.min(len,pace*dt);
     const nextX=npc.position.x+dx/len*step;
     const nextZ=npc.position.z+dz/len*step;

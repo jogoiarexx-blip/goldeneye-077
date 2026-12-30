@@ -26,6 +26,7 @@ node tests/ambience-browser.cjs
 node tests/field-browser.cjs
 node tests/relay-browser.cjs
 node tests/objectives-browser.cjs
+node tests/operation-browser.cjs
 node tests/routes-browser.cjs
 node tests/progress-browser.cjs
 node tests/player-model-browser.cjs
@@ -34,6 +35,12 @@ node tests/benchmark-browser.cjs
 ```
 
 No PowerShell, a definição equivalente do caminho é `$env:CHROMIUM_PATH = node -p "require('playwright').chromium.executablePath()"`. O servidor pode ser iniciado com `py -m http.server 8765 --bind 127.0.0.1`.
+
+## Verificação da v3.4.0
+
+O teste de operações usa um perfil temporário com toque em Chromium. Confere ajustes, disparo por arraste, recarga da página com ponto salvo, desconexão de controle, troca de arma e dano. Em cada missão, renderiza um quadro e posiciona um guarda próximo para verificar perda de vida com uma sequência aleatória controlada. Esse ensaio não mede a dificuldade de vencer a fase inteira.
+
+O teste de rotas percorre as dez missões nas três dificuldades. Em cada percurso, salva um ponto, induz a derrota e usa o botão de retorno. Verifica posição, tempo, diretiva, conclusão, medalha e limpeza do ponto. Dano ao jogador e à escolta ficam isolados nesse teste.
 
 ## Verificação da retomada
 

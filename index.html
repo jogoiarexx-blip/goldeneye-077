@@ -50,6 +50,7 @@
   </style>
   <link rel="stylesheet" href="src/menu-v2-3.css">
   <link rel="stylesheet" href="src/mobile-controls-v2-4.css">
+  <link rel="stylesheet" href="src/operation.css">
 </head>
 <body>
 
@@ -224,7 +225,7 @@
         </section>
       </div>
 
-      <!-- Botão Iniciar -->
+      <div class="return-row"><small id="awards"></small><button id="cp-menu" hidden></button></div>
       <button id="btn-start-mission" class="w-full py-3.5 px-6 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm uppercase tracking-widest shadow-lg shadow-sky-500/25 cursor-pointer transition">
         ▶ INICIAR OPERAÇÃO
       </button>
@@ -261,6 +262,7 @@
   <!-- 3. HUD DE GAMEPLAY EM PRIMEIRA PESSOA                     -->
   <!-- ========================================================= -->
   <div id="screen-hud" class="fixed inset-0 z-10 hidden pointer-events-none">
+    <div id="radio-log"></div><div id="cp-toast" role="status"></div><div id="shot-confirm"></div><div id="perf"></div>
     <div id="relay-hud" hidden></div>
     <div id="scope-overlay" hidden></div>
     <div id="load-track" hidden><div></div></div>
@@ -460,9 +462,24 @@
           </div>
           <input id="volume-ambience" type="range" min="0" max="100" value="60" class="w-full accent-sky-400 cursor-pointer" />
         </div>
+        <section class="kit-settings">
+          <label>Qualidade<select id="quality"><option value="auto">Automática</option><option value="low">Baixa</option><option value="mid">Média</option><option value="high">Alta</option></select></label>
+          <label>Desempenho na tela<input id="metrics" type="checkbox"></label>
+          <label>Vibração<input id="haptics" type="checkbox"></label>
+          <label>Modo canhoto<input id="lefty" type="checkbox"></label>
+          <label>Assistência de mira por toque<input id="assist" type="checkbox"></label>
+          <label>Interceptar rádio inimigo<input id="radio" type="checkbox"></label>
+          <button id="accent">HUD dourado • 3 missões</button>
+          <label>Sensibilidade do toque<input id="touchSpeed" type="range" min="40" max="220" value="100"></label>
+          <label>Sensibilidade do controle<input id="padSpeed" type="range" min="40" max="220" value="100"></label>
+          <label>Tamanho dos comandos<input id="size" type="range" min="70" max="120" value="100"></label>
+          <label>Opacidade<input id="alpha" type="range" min="35" max="100" value="100"></label>
+          <label>Recuo lateral<input id="offsetX" type="range" min="0" max="65" value="0"></label>
+          <label>Altura dos botões<input id="offsetY" type="range" min="-60" max="50" value="0"></label>
+        </section>
       </div>
 
-      <!-- Ações do Q Watch -->
+      <div class="return-row"><button id="cp-save">Salvar ponto</button><small id="cp-note" role="status"></small><button id="cp-pause" hidden></button></div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <button id="btn-qwatch-resume" class="py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs uppercase tracking-wider cursor-pointer transition">
           Retomar [ESC]
@@ -509,6 +526,7 @@
       </div>
 
       <div class="flex flex-col sm:flex-row gap-3">
+        <button id="cp-retry" hidden></button>
         <button id="btn-results-next" class="hidden flex-1 py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs uppercase tracking-wider cursor-pointer transition">
           Próxima Missão
         </button>
@@ -565,5 +583,8 @@
   <script src="src/view-arms.js" defer></script>
   <script src="src/impacts.js" defer></script>
   <script src="src/field-kit.js" defer></script>
+  <script src="src/checkpoints.js" defer></script>
+  <script src="src/operation.js" defer></script>
+  <script src="src/landscape.js" defer></script>
 </body>
 </html>

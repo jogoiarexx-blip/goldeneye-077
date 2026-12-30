@@ -12,6 +12,7 @@
   const isTouchDevice = () => {
     const coarse = typeof window.matchMedia === 'function' &&
       window.matchMedia('(pointer: coarse)').matches;
+    if(!coarse&&typeof window.matchMedia==='function'&&window.matchMedia('(pointer: fine)').matches)return false;
     const points = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
     return !!(coarse || points);
   };
@@ -46,6 +47,10 @@
       enabled: touch, movePointer: null, lookPointer: null, firePointer: null,
       forward: 0, right: 0, firing: false, aim: false
     };
+    window.addEventListener('pointerdown',event=>{
+      if(event.pointerType==='mouse'&&game.mi6Touch)game.mi6Touch.mouse=true;
+      if(event.pointerType==='touch'&&game.mi6Touch)game.mi6Touch.mouse=false;
+    },true);
     if (!touch) return;
     document.documentElement.classList.add('touch-fps-enabled');
     const state = game.mi6Touch;
@@ -91,7 +96,12 @@
       joystick.addEventListener(type, endStick);
     }
 
-    let lastX = 0, lastY = 0;
+    let lastX = 0, lastY = 0, fireX=0, fireY=0;
+    const rotate=(dx,dy)=>{
+      const sensitivity=(state.aim ? .0024:.0042)*(game.kit?.touchSpeed/100||1);
+      game.player.yaw-=clamp(dx,-90,90)*sensitivity;
+      game.player.pitch=clamp(game.player.pitch-clamp(dy,-90,90)*sensitivity,-Math.PI/2.3,Math.PI/2.3);
+    };
     lookZone.addEventListener('pointerdown', event => {
       if (game.appState !== 'PLAYING' || state.lookPointer !== null) return;
       if (event.pointerType === 'mouse') return;
@@ -105,11 +115,7 @@
       const dx = clamp(event.clientX - lastX, -90, 90);
       const dy = clamp(event.clientY - lastY, -90, 90);
       lastX = event.clientX;lastY = event.clientY;
-      const sensitivity = (state.aim ? .0024 : .0042) *
-        (game.player.mouseSensitivity || 1);
-      game.player.yaw -= dx * sensitivity;
-      game.player.pitch = clamp(game.player.pitch - dy * sensitivity,
-        -Math.PI / 2.3, Math.PI / 2.3);
+      rotate(dx,dy);
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       lookZone.addEventListener(type, event => {
@@ -117,8 +123,15 @@
       });
     }
 
+    fire.addEventListener('pointermove',event=>{
+      if(state.firePointer!==event.pointerId||game.appState!=='PLAYING')return;
+      event.preventDefault();
+      if(state.lookPointer===null)rotate(event.clientX-fireX,event.clientY-fireY);
+      fireX=event.clientX;fireY=event.clientY;
+    });
     fire.addEventListener('pointerdown', event => {
       if (game.appState !== 'PLAYING' || state.firePointer !== null) return;
+      fireX=event.clientX;fireY=event.clientY;
       state.firePointer = event.pointerId;
       state.firing = true;
       start(fire, event);
@@ -203,7 +216,7 @@
   };
   const previousPointerLock = GAME.requestPointerLockSafe;
   GAME.requestPointerLockSafe = function(...args) {
-    if (this.mi6Touch?.enabled) {
+    if (this.mi6Touch?.enabled && !this.mi6Touch.mouse) {
       const banner = get('pointer-lock-banner');
       if (banner) banner.classList.add('hidden');
       return;

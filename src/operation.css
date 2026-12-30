@@ -1,0 +1,27 @@
+.return-row,.kit-settings label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.return-row{flex-wrap:wrap;margin:10px 0;color:#9dd4e8;font:12px monospace}
+.return-row button,.kit-settings button,.kit-settings select,#cp-retry{background:#10324a;color:#b9eafe;border:1px solid #3487af;padding:9px 12px;border-radius:10px;font:600 12px system-ui}
+.return-row [hidden],#cp-retry[hidden]{display:none!important}
+.kit-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:10px 20px;padding:12px;font:13px system-ui;color:#d3e6fa}
+.kit-settings input{accent-color:#60cdf5;max-width:42%}
+.kit-settings button:disabled{opacity:.55}
+#cp-toast,#perf{position:fixed;z-index:5;color:#a7f3d0;background:#07121bcc;font:11px monospace;border-radius:6px;padding:5px 9px;pointer-events:none}
+#cp-toast{top:22%;left:50%;transform:translateX(-50%)}
+#perf{top:6px;left:50%;transform:translateX(-50%)}
+#cp-toast:empty,#perf:empty{display:none}
+#shot-confirm{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font:bold 32px system-ui;text-shadow:0 0 4px black;pointer-events:none}
+.gold-kit #screen-hud #hud-posture,.gold-kit #screen-hud #mission-guide,.gold-kit #screen-hud #hud-ammo-clip{color:#ffda75!important;border-color:#e8ba4d!important}
+#mobile-fire{touch-action:none!important}
+@media(pointer:coarse){
+ #mobile-actions,#mobile-joystick{opacity:var(--alpha,1);scale:var(--size,1);translate:var(--shift,0px) var(--rise,0px)}
+ #mobile-actions{transform-origin:right bottom}
+ #mobile-joystick{transform-origin:left bottom;--shift:var(--inset,0px)}
+ .lefty #mobile-actions{right:auto;left:12px;transform-origin:left bottom;--shift:var(--inset,0px)}
+ .lefty #mobile-joystick{left:auto;right:16px;transform-origin:right bottom;--shift:calc(-1 * var(--inset,0px))}
+ .lefty #mobile-look-zone{right:auto;left:0}
+}
+
+#radio-log:not(:empty){position:fixed;top:31%;left:50%;transform:translateX(-50%);font:11px monospace;background:#03121add;color:#ffd789;border-left:2px solid #ffc84b;padding:5px 10px;white-space:nowrap}
+#screen-qwatch .kit-settings input[type=checkbox]{width:20px;height:20px}
+#screen-qwatch .kit-settings select:focus-visible,#screen-qwatch .kit-settings input:focus-visible{outline:2px solid #7dd3fc;outline-offset:3px}
+@media(max-width:580px){.return-row{font-size:10px;gap:5px}.kit-settings{grid-template-columns:1fr}}

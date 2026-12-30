@@ -152,7 +152,7 @@ const ViewArms = (() => {
     const removed=smooth((p-.18)/.22)*(1-smooth((p-.5)/.19));
     const pull=smooth((p-.7)/.09)*(1-smooth((p-.79)/.095));
     const grab=smooth(p/.19)*(1-smooth((p-.68)/.22));
-    const kick=visual.shotKick;
+    const kick=visual.shotKick*([.72,1.12,1.52][index]||1);
     set.change=Math.max(0,set.change-dt);
     set.aim+=((g.player.zoomed&&!p?1:0)-set.aim)*(1-Math.exp(-dt*19));
     const scope=index===2&&set.aim>.69&&!p&&!g.player.inTank;
@@ -168,7 +168,9 @@ const ViewArms = (() => {
       -.022-lift*.86+swap*.46+aim*.022);
     slide.position.z=.057*kick+.09*pull;
     mag.position.set(-.025*removed,(pistol?-.079:-.042)-removed*.18,(pistol?.032:-.142)+removed*.04);
-    mag.rotation.z=-removed*.24;
+    mag.rotation.z=-removed*(pistol ? .19:.34);
+    mag.rotation.x=removed*(index===2 ? .36:.14);
+    hand.rotation.y=-grab*.18;
     const rest=pistol?-.04:-.325;
     hand.position.set(-.025+grab*(mag.position.x-.012),-.077+grab*(mag.position.y-.071+.077),
       rest+(mag.position.z-rest)*grab);

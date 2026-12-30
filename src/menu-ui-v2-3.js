@@ -102,7 +102,7 @@
   function focusable(game) {
     const screen = activeScreen(game);
     if (!screen) return [];
-    return Array.from(screen.querySelectorAll('button, input[type="range"]')).filter(el =>
+    return Array.from(screen.querySelectorAll('button, input, select')).filter(el =>
       !el.disabled && el.getAttribute('aria-disabled') !== 'true' &&
       !el.closest('.hidden,[hidden]') && el.getClientRects().length > 0
     );
@@ -171,13 +171,21 @@
     const last = this.mi6PadButtons || {};
     const pressed = i => !!pad.buttons[i]?.pressed;
     const edge = i => pressed(i) && !last[i];
-    if (edge(12) || edge(14)) moveFocus(this,-1);
-    if (edge(13) || edge(15)) moveFocus(this,1);
+    const field=document.activeElement;
+    const direction=Number(edge(15))-Number(edge(14));
+    if(direction&&(field?.type==='range'||field?.tagName==='SELECT')){
+      if(field.type==='range'){
+        const steps=field.id.startsWith('input-')?1:5;
+        if(direction>0)field.stepUp(steps);else field.stepDown(steps);
+      }else field.selectedIndex=Math.max(0,Math.min(field.length-1,field.selectedIndex+direction));
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+    }else if(edge(12)||edge(14))moveFocus(this,-1);
+    else if(edge(13)||edge(15))moveFocus(this,1);
     if (edge(0)) {
       const current = document.activeElement;
       const items = focusable(this);
       if (items.includes(current)) {
-        if (current.tagName === 'BUTTON') current.click();
+        if (current.tagName === 'BUTTON'||current.type==='checkbox') current.click();
         else if (typeof current.focus === 'function') current.focus();
       } else moveFocus(this,1);
     }
@@ -191,7 +199,7 @@
     const game = window.gameInstance;
     if (!game || !activeScreen(game) || event.ctrlKey || event.altKey || event.metaKey) return;
     const target = event.target;
-    if (target && target.matches && target.matches('input[type="range"]')) return;
+    if (target && target.matches && target.matches('input,select')) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowRight' ||
         event.key === 'ArrowUp' || event.key === 'ArrowLeft' ||
         (event.key === 'Tab' && game.appState === 'PAUSED')) {

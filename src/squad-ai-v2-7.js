@@ -55,6 +55,8 @@
     const guards = game.guards || [];
     for (let i = 0; i < guards.length; i++) {
       const guard = guards[i];
+      guard.training=game.difficulty==='00_AGENT'?2:game.difficulty==='SECRET_AGENT'?1:0;
+      if(game.difficulty==='AGENT')guard.reactionDelay*=1.12;
       guard.squadIndex = i;
       guard.squadBlocks = game.levelBuilder?.colliders || [];
       guard.squadBounds = game.levelBuilder?.bounds || null;
@@ -100,7 +102,7 @@
         const distanceSq = guard.pos.distanceToSquared(game.player.pos);
         if (distanceSq > 7 * 7 && distanceSq < 28 * 28) {
           guard.tacticalCoverRequest = true;
-          guard.squadCoverNext = now + 9;
+          guard.squadCoverNext = now + 10 - 2*(guard.training||0);
           coverIssued = true;
         }
       }
@@ -128,11 +130,12 @@
         else mate.lastKnownPlayerPos = target;
         mate.patrolLook = 0;
         mate.state = 'SUSPICIOUS';
-        mate.searchTimer = Math.max(mate.searchTimer || 0, 5.0);
+        mate.searchTimer = Math.max(mate.searchTimer || 0, 5.0+(mate.training||0)*1.25);
         mate.suspicion = Math.max(0, Math.min(mate.suspicion || 0, 0.4));
         mate.statusOrb?.material?.color?.setHex(0xf59e0b);
         if (mate.laserSight) mate.laserSight.visible = false;
         mate.squadRadioUntil = now + 3.3;
+        if(!sent)game.audio?.radioCall?.(guard.pos);
         sent++;
       }
     }

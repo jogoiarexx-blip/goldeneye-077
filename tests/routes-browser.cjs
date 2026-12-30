@@ -50,7 +50,7 @@ const assert=require('node:assert/strict');
             player.yaw=Math.atan2(p.x-target.x,p.z-target.z);
             player.pitch=Math.atan2(target.y-p.y,Math.hypot(target.x-p.x,target.z-p.z));
           };
-          let meters=0;
+          let meters=0,restored=false;
           for(let index=0;index<32&&g.appState==='PLAYING';index++) {
             const task=g.nextDirective();
             check(task,'diretiva ausente');
@@ -90,7 +90,19 @@ const assert=require('node:assert/strict');
             }
             for(let n=0;n<160&&(g.statueMoment||g.frigateDisarm||g.bunkerDownload);n++) tick();
             check(g.appState==='CUTSCENE_OUTRO'||g.nextDirective()?.item!==item,'sem progresso');
+            const checkpointIndex=id==='bunker2'?3:(id==='surface1'&&diff==='AGENT'?0:1);
+            if(!restored&&index>=checkpointIndex&&g.appState==='PLAYING'&&g.savePoint()){
+              const saved=p.clone(),before=g.stats.timeElapsed,goal=g.nextDirective().id;
+              g.failMission('Teste de retomada');
+              const retry=document.getElementById('cp-retry');
+              check(!retry.hidden,'ponto ausente');
+              retry.click();
+              check(g.appState==='PLAYING'&&saved.distanceTo(p)<.01&&g.stats.timeElapsed===before&&g.nextDirective().id===goal,'retomada');
+              if(id==='bunker2')l.bunker2State.natalya.health=Infinity;
+              restored=true;
+            }
           }
+          check(restored,'faltou checkpoint');
           check(g.appState==='CUTSCENE_OUTRO'&&g.objectives.every(o=>o.completed),'extração');
           for(let i=0;i<200&&g.appState==='CUTSCENE_OUTRO';i++) tick();
           check(document.getElementById('results-status-badge').textContent==='MISSÃO CONCLUÍDA','resultado incorreto');
@@ -98,6 +110,8 @@ const assert=require('node:assert/strict');
           const ids=Object.keys(MISSIONS_DATA);
           const expected=ids[ids.indexOf(id)+1]||id;
           check(CampaignProgress.read()?.id===expected,'retomada');
+          check(!localStorage.getItem('ge077_cp3_'+id+'_'+diff),'ponto não limpo');
+          check(JSON.parse(localStorage.ge077_awards)[id]&1,'medalha');
           if(id==='statue') check(document.getElementById('btn-results-next').classList.contains('hidden'),'fim');
           return [id,diff,Math.round(meters)+'m',steps.join(' ')];
         },{id,diff});

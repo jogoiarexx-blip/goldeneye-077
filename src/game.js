@@ -664,6 +664,8 @@
         const raycaster = new THREE.Raycaster();
         raycaster.setFromCamera(new THREE.Vector2(0, 0), this.camera);
 
+        this.adjustShot?.(raycaster,w);
+        if(this.shootFixture?.(raycaster.ray)){this.updateHUD();return}
         // 1. Verifica acerto em cadeados de portão, vidros quebráveis, caixas de alarme, barris, tanques e câmeras
         for (const lock of this.levelBuilder.padlocks) {
           if (lock.destroyed) continue;
@@ -805,6 +807,7 @@
           const dmg = isHeadshot ? Math.max(closestGuard.hp, w.damage) : w.damage;
           const killed = closestGuard.takeDamage(dmg, this.player.pos);
           this.spawnSpark(hitPoint, isHeadshot ? 0xef4444 : 0xfacc15);
+          this.confirmHit?.(isHeadshot,killed);
           if (killed) {
             this.stats.kills++;
             this.notifyHUD(isHeadshot ? 'ABATE PRECISO (HEADSHOT)' : 'GUARDA NEUTRALIZADO');
@@ -1502,8 +1505,10 @@
         this.renderSampleSeconds += Math.min(.28,rawDt);
         if (this.renderSampleSeconds < 2 || this.renderFrameCount < 9) return;
         const fps = this.renderFrameCount / this.renderSampleSeconds;
+        this.reportPerformance?.(fps);
         this.renderFrameCount = 0;
         this.renderSampleSeconds = 0;
+        if (this.kit && this.kit.quality!=='auto') return;
         const maxRatio = Math.min(window.devicePixelRatio || 1, 1.5);
         const minRatio = Math.min(maxRatio, (navigator.maxTouchPoints || 0) > 0 ? .72 : .75);
         const current = this.renderPixelRatio || maxRatio;
@@ -1591,6 +1596,7 @@
           this.gamepadPrevious = {};
           this.gamepadMovement.forward = 0;
           this.gamepadMovement.right = 0;
+          if (this.gamepadAiming) this.player.zoomed = !!(this.mouseAiming || this.mi6Touch?.aim);
           this.gamepadAiming = false;
           return;
         }
@@ -1602,7 +1608,7 @@
           else {
             this.gamepadMovement.forward = -axis(1);
             this.gamepadMovement.right = axis(0);
-            const sensitivity = this.player.mouseSensitivity * (button(6) ? 1.2 : 2.6);
+            const sensitivity = (this.kit?.padSpeed/100 || 1) * (button(6) ? 1.2 : 2.6);
             this.player.yaw -= axis(2) * sensitivity * dt;
             this.player.pitch -= axis(3) * sensitivity * dt;
             this.player.pitch = THREE.MathUtils.clamp(this.player.pitch, -Math.PI / 2.3, Math.PI / 2.3);
@@ -1614,8 +1620,14 @@
             if (edge(1)) this.toggleCrouch();
             if (edge(4)) this.plantRemoteMine();
             if (edge(5)) this.detonateRemoteMines();
-            if (edge(14)) this.switchWeapon((this.player.weaponIdx + this.player.weapons.length - 1) % this.player.weapons.length);
-            if (edge(15)) this.switchWeapon((this.player.weaponIdx + 1) % this.player.weapons.length);
+            if (edge(14)||edge(15)) {
+              const {weapons,weaponIdx}=this.player;
+              const step=edge(14)?-1:1;
+              for(let i=1;i<weapons.length;i++){
+                const idx=(weaponIdx+step*i+weapons.length)%weapons.length;
+                if(weapons[idx].unlocked!==false){this.switchWeapon(idx);break}
+              }
+            }
           }
         } else {
           this.gamepadMovement.forward = 0;
@@ -1862,6 +1874,11 @@
           if (e.button === 2) { this.mouseAiming = false; this.player.zoomed = this.gamepadAiming; }
         });
 
+        document.addEventListener('visibilitychange',()=>{
+          if(!document.hidden)return;
+          if(this.appState==='PLAYING')this.togglePauseQWatch();
+          if(this.inCutscene()&&!this.scenePaused)this.setScenePause(true);
+        });
         window.addEventListener('blur', () => {
           if (this.inCutscene()) this.cancelSceneSkip();
           this.keys = {};

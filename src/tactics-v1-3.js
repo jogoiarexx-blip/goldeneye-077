@@ -110,7 +110,26 @@
     const threat = this.lastKnownPlayerPos;
     if (this.tacticalCoverRequest && this.state === 'ALERTED' && threat) {
       this.tacticalCoverRequest = false;
-      let target = chooseCover(this, threat, blocks);
+      // Um integrante por trio tenta abrir um ângulo durante a cobertura.
+      let target=null;
+      const lane=this.squadIndex%3;
+      if(this.training && lane===1 && this.canSeePlayer && this.hp>0){
+        const toward=threat.clone().sub(this.pos);
+        toward.y=0;
+        if(toward.length()>8){
+          toward.normalize();
+          const side=this.squadIndex%2?1:-1;
+          for(const dir of [side,-side]){
+            const offset=(this.training+2)*dir;
+            const spot=this.pos.clone().addScaledVector(toward,1.6);
+            spot.x+=offset*toward.z;spot.z-=offset*toward.x;
+            if(inBounds(this,spot.x,spot.z)&&pathClear(this.pos,spot,blocks)){
+              target=spot;break;
+            }
+          }
+        }
+      }
+      if(!target)target = chooseCover(this, threat, blocks);
       // Sem abrigo alcançável, um desvio curto evita guardas imóveis em campo aberto.
       if (!target) {
         const dx = threat.x - this.pos.x, dz = threat.z - this.pos.z;
