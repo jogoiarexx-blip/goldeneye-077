@@ -86,6 +86,10 @@
   const oldCreateWeapon = GAME.createFirstPersonWeaponModel;
   GAME.createFirstPersonWeaponModel = function(...args) {
     const gun = oldCreateWeapon.apply(this, args);
+    if(this.arsenal){
+      this.mi6Combat={shotKick:0,reload:null,magazine:this.arsenal.active.mag,lastOffset:{x:0,y:0,z:0}};
+      return gun;
+    }
     const material = new THREE.MeshStandardMaterial({
       color: 0x202b37, metalness: 0.72, roughness: 0.32
     });
@@ -109,7 +113,7 @@
     if (this.mi6Combat) {
       this.mi6Combat.reload = null;
       this.mi6Combat.shotKick = 0;
-      this.mi6Combat.magazine.visible = false;
+      if(!this.arsenal)this.mi6Combat.magazine.visible = false;
     }
     return oldStart.apply(this, args);
   };
@@ -118,8 +122,8 @@
   const oldReload = GAME.reloadWeapon;
   GAME.reloadWeapon = function(...args) {
     const visual = this.mi6Combat;
-    if (!visual || this.appState !== 'PLAYING' || this.player?.inTank)
-      return oldReload.apply(this, args);
+    if (this.appState !== 'PLAYING' || this.player?.inTank) return;
+    if (!visual) return oldReload.apply(this, args);
     if (visual.reload) return;
     const index = this.player.weaponIdx;
     const weapon = this.player.weapons[index];
@@ -127,7 +131,7 @@
       return oldReload.apply(this, args);
     visual.reload = { index, elapsed: 0, duration: reloadTime(weapon) };
     this.audio?.playReload?.();
-    this.notifyHUD?.('RECARREGANDO ' + weapon.name);
+    if(!this.arsenal)this.notifyHUD?.('RECARREGANDO ' + weapon.name);
   };
 
   const oldFire = GAME.fireWeapon;
@@ -148,7 +152,7 @@
     const result = oldSwitch.apply(this, args);
     if (this.mi6Combat?.reload && this.player.weaponIdx !== before) {
       this.mi6Combat.reload = null;
-      this.mi6Combat.magazine.visible = false;
+      if(!this.arsenal)this.mi6Combat.magazine.visible = false;
     }
     return result;
   };
@@ -175,18 +179,24 @@
         anim.elapsed = Math.min(anim.duration, anim.elapsed + step);
         const progress = anim.elapsed / anim.duration;
         rise = Math.sin(progress * Math.PI);
-        visual.magazine.visible = progress > 0.28 && progress < 0.75;
-        visual.magazine.position.y = -0.14 - rise * 0.16;
+        if(!this.arsenal){
+          visual.magazine.visible = progress > 0.28 && progress < 0.75;
+          visual.magazine.position.y = -0.14 - rise * 0.16;
+        }
         if (progress >= 1) {
           const w = this.player.weapons[anim.index];
           const amount = Math.min(w.maxClip - w.clip, w.reserve);
           if (amount > 0) { w.clip += amount; w.reserve -= amount; }
           this.updateHUD?.();
           visual.reload = null;
-          visual.magazine.visible = false;
+          if(!this.arsenal)visual.magazine.visible = false;
         }
       }
-    } else visual.magazine.visible = false;
+    } else if(!this.arsenal)visual.magazine.visible = false;
+    if(this.arsenal){
+      ViewArms.pose(this,step);
+      return result;
+    }
     const offset = {
       y: -rise * 0.21, x: rise * 0.48 + visual.shotKick * 0.045,
       z: -rise * 0.16

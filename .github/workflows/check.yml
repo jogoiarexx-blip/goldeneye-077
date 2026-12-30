@@ -39,7 +39,7 @@ jobs:
           trap 'kill "$pid" || true' EXIT
           curl -fsS --retry 8 --retry-connrefused "$GAME_TEST_URL" > /dev/null
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
-          for test in stability input actors scenes objectives player-model campaign; do
+          for test in stability input actors scenes field relay objectives player-model campaign; do
             node "tests/$test-browser.cjs" 2>&1 | tee "$QA_DIR/$test.log"
           done
         shell: bash

@@ -77,7 +77,7 @@ const MissionEnvironment = (() => {
     map.wrapS=THREE.RepeatWrapping;
     const dome=new THREE.Mesh(new THREE.SphereGeometry(225,48,28),
       new THREE.MeshBasicMaterial({map,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));
-    dome.name='horizon';dome.frustumCulled=false;dome.renderOrder=-100;
+    dome.name='horizon';dome.frustumCulled=false;dome.renderOrder=100;
     dome.onBeforeRender=(_r,_s,camera)=>dome.matrixWorld.copyPosition(camera.matrixWorld);
     dome.raycast=()=>{};
     group.add(dome);

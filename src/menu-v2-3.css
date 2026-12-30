@@ -305,3 +305,13 @@
   #screen-cutscene .scene-actions button {font-size:10px;padding:6px 9px;white-space:normal}
   #screen-cutscene .scene-caption {margin-bottom:4px}
 }
+
+.relay-card{margin:10px 0;border-left:2px solid #2dd4bf;background:#10313c80;padding:9px 12px;white-space:pre-line;font:500 11px/1.65 'JetBrains Mono',monospace;color:#cde4ea}
+.relay-card::first-line{color:#65e8d4;font-weight:700}
+#relay-hud{position:absolute;top:66px;right:16px;color:#8af2dd;font:600 11px/1.4 monospace;letter-spacing:.04em;padding:6px 9px;border-right:2px solid #4dd6bf;background:#031120df;border-radius:5px 0 0 5px}
+#scope-overlay{position:absolute;inset:0;background:radial-gradient(circle,transparent 0 37vmin,#07111a66 41vmin,#0c1921 41.2vmin,#030506 42vmin)}
+#scope-overlay::before,#scope-overlay::after{content:'';position:absolute;top:50%;left:50%;width:82vmin;height:1px;background:linear-gradient(90deg,#0a0e15 0 45%,transparent 45% 55%,#0a0e15 55%);transform:translate(-50%,-50%)}
+#scope-overlay::after{transform:translate(-50%,-50%) rotate(90deg)}
+#load-track{position:absolute;top:calc(50% + 28px);left:50%;transform:translateX(-50%);width:84px;background:#031120c9;height:4px}
+#load-track div{height:100%;background:#ffcf6b;transform-origin:left}
+@media(max-width:750px),(max-height:480px){#relay-hud{font-size:9px;top:50px;right:8px;padding:4px 6px}}

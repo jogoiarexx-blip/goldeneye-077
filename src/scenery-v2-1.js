@@ -17,7 +17,7 @@
   const addBox=WORLD.addBox;
   WORLD.addBox=function(x,y,z,w,h,d,material,solid=true,castShadow=true){
     const mesh=addBox.apply(this,arguments);
-    if(this.sceneryCapture)this.sceneryCapture.push({x,y,z,w,h,d,solid,mesh});
+    if(this.sceneryCapture)this.sceneryCapture.push({x,y,z,w,h,d,solid,mesh,collider:solid?this.colliders[this.colliders.length-1]:null});
     return mesh;
   };
   function decorate(world,id,boxes){
@@ -107,7 +107,7 @@
   WORLD.clear=function(){
     // InstancedMesh owns an instance buffer in addition to geometry/material.
     this.levelGroup?.traverse(o=>{if(o.isInstancedMesh)o.dispose()});
-    this.sceneryReport=null;
+    this.sceneryReport=null;this.annex=null;
     return clear.apply(this,arguments);
   };
   const build=WORLD.build;
@@ -115,7 +115,10 @@
     const previous=this.sceneryCapture,capture=[];this.sceneryCapture=capture;
     try{
       const result=build.apply(this,arguments);
-      decorate(this,id,capture);return result;
+      if(typeof Relay!=='undefined')Relay.open(this,id,capture);
+      decorate(this,id,capture);
+      if(typeof Relay!=='undefined')Relay.build(this,id);
+      return result;
     }finally{this.sceneryCapture=previous}
   };
 })();

@@ -74,6 +74,36 @@
 
       }
 
+      playLatch() {
+        if(!this.enabled||!this.ctx||!this.shotNoise)return;
+        const at=this.ctx.currentTime,s=this.ctx.createBufferSource(),filter=this.ctx.createBiquadFilter(),g=this.ctx.createGain();
+        s.buffer=this.shotNoise;filter.type='bandpass';filter.frequency.value=2600;
+        g.gain.setValueAtTime(.21,at);g.gain.exponentialRampToValueAtTime(.001,at+.065);
+        s.connect(filter);filter.connect(g);g.connect(this.ctx.destination);
+        s.onended=()=>{s.disconnect();filter.disconnect();g.disconnect()};
+        s.start(at);s.stop(at+.067);
+      }
+
+      playBlast() {
+        if(!this.enabled||!this.ctx)return;
+        const at=this.ctx.currentTime;
+        if(at-(this.lastBlast??-1)<.09)return;
+        this.lastBlast=at;
+        if(!this.blastBuffer){
+          const rate=this.ctx.sampleRate;
+          this.blastBuffer=this.ctx.createBuffer(1,Math.ceil(rate*.88),rate);
+          const noise=this.blastBuffer.getChannelData(0);
+          for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1;
+        }
+        const s=this.ctx.createBufferSource(),f=this.ctx.createBiquadFilter(),g=this.ctx.createGain();
+        s.buffer=this.blastBuffer;f.type='lowpass';
+        f.frequency.setValueAtTime(1700,at);f.frequency.exponentialRampToValueAtTime(95,at+.6);
+        g.gain.setValueAtTime(.85,at);g.gain.exponentialRampToValueAtTime(.002,at+.86);
+        s.connect(f);f.connect(g);g.connect(this.ctx.destination);
+        s.onended=()=>{s.disconnect();f.disconnect();g.disconnect()};
+        s.start(at);
+      }
+
       playReload() {
         if (!this.enabled || !this.ctx) return;
         const now = this.ctx.currentTime;

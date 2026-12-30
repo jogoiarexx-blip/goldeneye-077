@@ -88,6 +88,7 @@ fs.mkdirSync(dir,{recursive:true});
         const {calls,triangles}=g.renderer.info.render;
         check(calls>0&&triangles>0&&!g.renderer.getContext().isContextLost(),'WebGL');
         check(g.camera.position.toArray().every(Number.isFinite),'câmera');
+        check(Math.abs(g.camera.rotation.z)<.001,'rolagem da câmera após abertura');
         const root=g.levelBuilder.levelGroup;
         const env=g.levelBuilder.sceneryReport;
         check(env.mission===id&&env.batched>0,'agrupamento');

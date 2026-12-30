@@ -21,6 +21,8 @@ node tests/stability-browser.cjs
 node tests/input-browser.cjs
 node tests/actors-browser.cjs
 node tests/scenes-browser.cjs
+node tests/field-browser.cjs
+node tests/relay-browser.cjs
 node tests/objectives-browser.cjs
 node tests/player-model-browser.cjs
 node tests/campaign-browser.cjs
@@ -38,6 +40,8 @@ No PowerShell, a definição equivalente do caminho é `$env:CHROMIUM_PATH = nod
 | actors | Reutilização de GLB entre reinícios e laboratórios, altura, LOD temporal, descarte, sombras, limite de partículas, movimento e pausa dos fragmentos e descarte da textura do piso | Tela móvel simulada no Chromium |
 | scenes | Entrada e saída de Dam, pausa da câmera e do som, retomada, cancelamento de toque, salto e resultados | Tela móvel simulada, controle virtual e saída acionada pelo teste |
 | patrol-combat (via check.cjs) | Sete casos de suspeita, patrulha, movimento, cobertura, ruído, disparos e recarga | Simulação em Node com obstáculos controlados |
+| relay | Percurso até o cofre e de volta nas dez fases, senha incorreta e correta, porta fechada, coleta única e persistência após recarregar | Simula teclas pelo estado do jogo e neutraliza o dano ao jogador. Mantém os colisores e a IA. Não completa a campanha principal |
+| field | Modelos, recarga, pausa, cancelamento, luneta, disparos, marcas, explosões, limites e descarte | Desbloqueia a arma de precisão no perfil temporário. Usa o estado de disparo contínuo e aciona uma detonação por código |
 | objectives | Nove combinações de Dam, Facility e Runway. Saída antecipada bloqueada, leitores, itens, minas, objetivos e saída | Reposiciona o jogador nos pontos e chama a destruição dos alarmes diretamente |
 | player-model | Corpo, animações, pausa, salto e mudança de cenário | Não mede a qualidade visual de todas as sequências |
 | campaign | 30 combinações. Entrada, HUD, pausa, retomada, saída, resultado, desbloqueio após recarga e retorno a Dam. Verifica agrupamento, piso, horizonte e vegetação. Ativa o terminal de Silo da posição inicial nas três dificuldades | Avança o tempo por software, solicita a saída diretamente e registra um quadro de jogo por caso. Não valida trajetos completos |

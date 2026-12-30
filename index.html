@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GoldenEye 077 v2.4 — Central MI6 | 10 Missões</title>
-  <meta name="game-version" content="2.4">
+  <title>GoldenEye 077 v2.5 — Central MI6 | 10 Missões</title>
+  <meta name="game-version" content="2.5">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b10'/%3E%3Ctext x='32' y='45' font-family='Arial,sans-serif' font-size='34' font-weight='bold' fill='%2338bdf8' text-anchor='middle'%3E07%3C/text%3E%3C/svg%3E">
   <meta name="description" content="GoldenEye 007 Remastered: FPS não oficial em Three.js com dez missões jogáveis, correções de cenários e guardas removidos após cinco segundos.">
   <link rel="stylesheet" href="vendor/tailwind.min.css">
@@ -70,7 +70,7 @@
         <div>
           <div class="flex items-center gap-2 text-[11px] font-mono-tech tracking-[0.25em] text-sky-400">
             <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span>
-            MI6 // OPERAÇÃO ARKHANGELSK · v2.4
+            MI6 // OPERAÇÃO ARKHANGELSK · v2.5
           </div>
           <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mt-1">
             GOLDENEYE <span class="text-sky-400 font-light">007</span>
@@ -165,6 +165,7 @@
             <span id="selected-diff-label" class="text-sky-400 font-bold">00 AGENT</span>
           </div>
           <div id="dossier-objectives-list" class="space-y-2"></div>
+          <div id="relay-card" class="relay-card"></div>
         </div>
 
         <div id="tab-briefing" class="tab-content hidden space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -260,6 +261,9 @@
   <!-- 3. HUD DE GAMEPLAY EM PRIMEIRA PESSOA                     -->
   <!-- ========================================================= -->
   <div id="screen-hud" class="fixed inset-0 z-10 hidden pointer-events-none">
+    <div id="relay-hud" hidden></div>
+    <div id="scope-overlay" hidden></div>
+    <div id="load-track" hidden><div></div></div>
     <!-- Mira Central -->
     <div class="fixed inset-0 flex items-center justify-center">
       <div class="w-4 h-4 relative flex items-center justify-center">
@@ -400,6 +404,7 @@
           <span>Diretivas da Missão</span>
           <span id="qwatch-guards-left" class="text-slate-300">GUARNICÃO: 8 ATIVOS</span>
         </div>
+        <div id="relay-watch" class="relay-card"></div>
         <div id="qwatch-objectives" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
       </div>
 
@@ -533,5 +538,9 @@
   <script src="src/meshy-safe-v2-8.js" defer></script>
   <script src="src/squad-ai-v2-7.js" defer></script>
   <script src="src/guard-motion-v3-2.js" defer></script>
+  <script src="src/relay.js" defer></script>
+  <script src="src/view-arms.js" defer></script>
+  <script src="src/impacts.js" defer></script>
+  <script src="src/field-kit.js" defer></script>
 </body>
 </html>

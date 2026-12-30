@@ -12,6 +12,33 @@ Se houver erro 404, consulte **Settings → Pages** e confirme **Source: Deploy 
 
 A página carrega Three.js, os estilos e as fontes do próprio site. Para testar localmente, sirva a raiz do repositório por HTTP.
 
+## v2.5 · Rede de retransmissores e combate
+
+Cada missão ganhou um setor opcional ligado ao início do mapa. Vire-se e procure a passagem **REDE**. O dossiê e o relógio mostram a sequência dos painéis. Ative cada letra na ordem com **E**, **Usar** ou **X** no controle. Se uma letra se repetir, acione o painel de novo. Uma letra errada reinicia apenas a sequência. Quando o cofre abrir, recolha o núcleo e volte pela mesma passagem.
+
+| Missão | Setor | Profundidade |
+|---|---|---:|
+| Dam | Casa de bombas | 22 m |
+| Facility | Arquivo criogênico | 26 m |
+| Runway | Hangar de balizas | 28 m |
+| Surface 1 | Abrigo polar | 25 m |
+| Bunker 1 | Central de escuta | 27 m |
+| Silo | Oficina de válvulas | 24 m |
+| Frigate | Oficina de popa | 23 m |
+| Surface 2 | Estação de degelo | 30 m |
+| Bunker 2 | Arquivo de custódia | 28 m |
+| Statue | Galeria subterrânea | 32 m |
+
+O núcleo dá 14 balas de pistola e até 25 pontos de colete por tentativa. Os dez arquivos ficam registrados no navegador. Se o armazenamento estiver bloqueado, o registro vale durante a sessão. Os núcleos são opcionais para o desbloqueio da campanha.
+
+Cada abertura começa com uma interceptação de 3,65 segundos em dois planos, seguida da cena anterior. Use **P** para pausar ou segure **Espaço** para pular a abertura inteira. Os controles por toque e controle continuam disponíveis.
+
+As três armas têm modelos e peças móveis próprios. Segure o botão esquerdo com a carabina para disparar continuamente. Use o botão direito com o rifle de precisão desbloqueado para ver a luneta. A barra sob a mira acompanha a recarga com **R**. Trocar de arma cancela a recarga sem consumir a reserva.
+
+As marcas de impacto ficam nas superfícies fixas com colisão. Portões móveis recebem faíscas. O jogo limita o número de marcas a 32 em dispositivos móveis e 80 nos demais. Minas, barris, canhão e alvos pesados usam uma nuvem de fogo, fumaça e fragmentos com até três explosões simultâneas no perfil móvel ou sete no padrão.
+
+A resolução interna pode diminuir em cenas lentas até o fator 0,72 em telas de toque ou 0,75 no desktop. Ela volta a subir quando há folga. A interface mantém a resolução do navegador. A pausa deixa de redesenhar o mundo após o primeiro quadro, salvo quando a tela é redimensionada.
+
 ## v2.4 · Cenários e animações
 
 Os seis exteriores têm panoramas gerados localmente. Surface 1 e 2 usam horários diferentes, com pinheiros e neve suavizada. Em Statue, a lua e a linha de árvores ajudam a distinguir o parque do céu. Em Dam e nas duas missões Surface, a câmera de sombras cobre uma área maior do trajeto.

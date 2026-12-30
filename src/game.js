@@ -94,6 +94,7 @@
       }
 
       createFirstPersonWeaponModel() {
+        if (typeof ViewArms !== 'undefined') return ViewArms.create(this);
         const group = new THREE.Group();
         const barrel = new THREE.Mesh(
           new THREE.BoxGeometry(0.05, 0.06, 0.34),
@@ -124,11 +125,17 @@
         this.muzzleFlash.scale.set(silenced ? 0.38 : 1, silenced ? 0.38 : 1, silenced ? 0.7 : 1.9);
         this.muzzleFlash.rotation.z = Math.random() * Math.PI;
         this.muzzleFlash.visible = true;
-        this.muzzleFlashLife = silenced ? 0.025 : 0.045;
+        this.muzzleFlashLife = silenced ? .045 : .065;
+        this.flashPending = true;
+        if(this.arsenal)ViewArms.pose(this,0);
       }
 
       updateMuzzleFlash(dt) {
         if (!this.muzzleFlash || this.appState === 'PAUSED') return;
+        if(this.flashPending && this.arsenal && this.appState==='PLAYING'){
+          this.flashPending=false;
+          return;
+        }
         this.muzzleFlashLife = this.appState === 'PLAYING'
           ? Math.max(0, this.muzzleFlashLife - Math.max(0,dt)) : 0;
         this.muzzleFlash.visible = this.muzzleFlashLife > 0;
@@ -180,7 +187,8 @@
       }
 
       updateSceneProgress(duration, dt) {
-        const fraction = Math.min(1, this.cutsceneTimer / duration);
+        const extra = this.appState === 'CUTSCENE_INTRO' && !this.relayIntro && this.levelBuilder.annex ? Relay.leadTime : 0;
+        const fraction = Math.min(1, (extra + this.cutsceneTimer) / (duration + extra));
         document.getElementById('scene-progress').style.transform = 'scaleX(' + fraction + ')';
         if (!this.isHoldingSkip) return false;
         this.skipHoldTime += dt;
@@ -190,6 +198,7 @@
       }
 
       setScreen(screenName) {
+        if(screenName!=='screen-hud')this.mouseFiring=false;
         if (screenName === 'screen-cutscene' || this.scenePaused || this.isHoldingSkip) {
           this.setScenePause(false);
           document.getElementById('scene-progress').style.transform = 'scaleX(0)';
@@ -207,6 +216,7 @@
       }
 
       refreshDossierUI() {
+        if (this.levelBuilder.annex) document.getElementById('relay-card').textContent = Relay.describe(this.currentMissionId);
         const mission = MISSIONS_DATA[this.currentMissionId];
         const cfg = mission.difficulties[this.difficulty];
         document.getElementById('dossier-mission-subtitle').textContent = mission.subtitle;
@@ -278,7 +288,7 @@
         this.player.weapons[2].clip = 8;
         this.player.weapons[2].reserve = 24;
         this.player.weapons[2].unlocked = false;
-        this.fpSilencerMesh.visible = true;
+        if(this.fpSilencerMesh)this.fpSilencerMesh.visible = true;
         this.player.remoteMines = 5;
         this.player.placedMines.forEach(m => this.removeMineModel(m.mesh));
         this.player.placedMines = [];
@@ -295,18 +305,23 @@
         this.appState = 'CUTSCENE_INTRO';
         this.cutsceneTimer = 0;
         this.skipHoldTime = 0;
+        this.relayIntro = !!this.levelBuilder.annex;
         document.getElementById('cutscene-tag').textContent = mission.introTag;
         document.getElementById('cutscene-subtitle').textContent = mission.introSub;
         this.setScreen('screen-cutscene');
       }
 
       finishIntroCutscene() {
+        this.relayIntro = false;
         const mission = MISSIONS_DATA[this.currentMissionId];
         this.appState = 'PLAYING';
         this.weaponMeshGroup.visible = true;
         this.player.pos.set(mission.spawn.x, mission.spawn.y, mission.spawn.z);
         this.player.yaw = mission.spawn.yaw;
         this.player.pitch = 0;
+        this.camera.position.copy(this.player.pos);
+        this.camera.rotation.set(0,mission.spawn.yaw,0,'YXZ');
+        this.camera.updateMatrixWorld(true);
         this.setScreen('screen-hud');
         this.updateHUD();
         this.requestPointerLockSafe(true);
@@ -434,6 +449,7 @@
           this.audio.stopMusic();
           this.keys = {};
           this.player.zoomed = false;
+          if (this.levelBuilder.annex) document.getElementById('relay-watch').textContent = Relay.describe(this.currentMissionId);
           this.setScreen('screen-qwatch');
         } else if (this.appState === 'PAUSED') {
           this.appState = 'PLAYING';
@@ -534,6 +550,7 @@
         while (this.player.placedMines.length > 0) {
           const mine = this.player.placedMines.pop();
           this.removeMineModel(mine.mesh);
+          this.effects?.burst(mine.position,1.25);
           this.spawnSpark(mine.position, 0xf97316);
 
           // Propaga ruído e dano em área aos tanques químicos, barris, guardas e armas pesadas
@@ -565,6 +582,7 @@
       fireWeapon() {
         if (this.appState !== 'PLAYING' || this.player.fireTimer > 0) return;
 
+        this.camera.updateMatrixWorld?.(true);
         // Disparo do Canhão de 100mm quando pilotando o Tanque T-55 na Runway
         if (this.player.inTank) {
           this.player.fireTimer = 0.85;
@@ -582,6 +600,7 @@
           const hits = raycaster.intersectObjects(allTargets, true);
           if (hits.length > 0 && hits[0].distance < 95) {
             const impactPos = hits[0].point;
+            this.effects?.burst(impactPos,1.4);
             this.spawnSpark(impactPos, 0xf97316);
 
             // Dano explosivo de canhão em área (destrói baterias de mísseis, metralhadoras e guardas)
@@ -776,6 +795,7 @@
           }
         }
 
+        if(!closestGuard)this.effects?.wall(raycaster.ray);
         this.updateHUD();
       }
 
@@ -784,6 +804,7 @@
         barrel.exploded = true;
         barrel.mesh.visible = false;
         this.audio.playShot(false);
+        this.effects?.burst(barrel.position);
         this.spawnSpark(barrel.position, 0xf97316);
         this.notifyHUD('DETONAÇÃO DE BARRIL EXPLOSIVO!');
 
@@ -810,6 +831,7 @@
         this.spawnSpark(hitPoint, 0xf97316);
         if (emp.hp <= 0 && !emp.destroyed) {
           emp.destroyed = true;
+          this.effects?.burst(emp.position,1.3);
           emp.turret.material.color.setHex(0x1f2937);
           emp.mesh.rotation.z = 0.25;
           emp.mesh.scale.set(1, 0.55, 1);
@@ -837,6 +859,7 @@
         this.spawnSpark(hitPoint, 0x34d399);
         if (tank.hp <= 0 && !tank.destroyed) {
           tank.destroyed = true;
+          this.effects?.burst(tank.position,1.2);
           tank.glass.material.color.setHex(0x1f2937);
           tank.glass.material.emissive.setHex(0x000000);
           tank.mesh.scale.set(1, 0.45, 1);
@@ -897,8 +920,10 @@
           this.notifyHUD('SNIPER RIFLE AINDA NÃO COLETADO NA TORRE');
           return;
         }
+        this.mouseFiring=false;
         this.player.weaponIdx = idx;
-        this.fpSilencerMesh.visible = this.player.weapons[idx].silenced;
+        if (this.arsenal) ViewArms.select(this,idx);
+        else this.fpSilencerMesh.visible = this.player.weapons[idx].silenced;
         this.updateHUD();
       }
 
@@ -1098,7 +1123,19 @@
         } else {
           nextPos.x = Math.max(b.minX, Math.min(b.maxX, nextPos.x));
         }
-        nextPos.z = Math.max(b.minZ, Math.min(b.maxZ, nextPos.z));
+        const a = this.levelBuilder.annex;
+        let maxZ = b.maxZ;
+        if (a && !this.player.inTank && nextPos.z > maxZ) {
+          // Até atravessar o portal só o vão central dá acesso ao anexo.
+          const inside = this.player.pos.z > a.z + 1.2;
+          if (inside || Math.abs(nextPos.x) < 1.37 || this.player.pos.z > maxZ) {
+            const xLimit = inside && nextPos.z > a.z + 1.2 ? a.w - .68 : 1.37;
+            if (inside && Math.abs(nextPos.x)>1.37 && nextPos.z<=a.z+1.2) nextPos.z=a.z+1.21;
+            else nextPos.x = Math.max(-xLimit,Math.min(xLimit,nextPos.x));
+            maxZ = a.z + a.d - .67;
+          }
+        }
+        nextPos.z = Math.max(b.minZ, Math.min(maxZ, nextPos.z));
 
         const eyeHeight = this.player.inTank ? 2.35 : (this.player.crouched ? 1.13 : 1.65);
         for (const box of this.levelBuilder.colliders) {
@@ -1245,6 +1282,7 @@
         // 4. Loop Ativo de Gameplay FPS
         this.stats.timeElapsed += dt;
         if (this.player.fireTimer > 0) this.player.fireTimer -= dt;
+        if(this.mouseFiring && this.player.weaponIdx===1 && !this.player.inTank && this.player.fireTimer<=0) this.fireWeapon();
 
         // Recuperação suave do recuo da arma
         this.weaponMeshGroup.position.z = THREE.MathUtils.lerp(this.weaponMeshGroup.position.z, -0.42, dt * 12);
@@ -1373,9 +1411,7 @@
 
         // Atualiza câmera em primeira pessoa
         this.camera.position.copy(this.player.pos);
-        this.camera.rotation.order = 'YXZ';
-        this.camera.rotation.y = this.player.yaw;
-        this.camera.rotation.x = this.player.pitch;
+        this.camera.rotation.set(this.player.pitch,this.player.yaw,0,'YXZ');
 
         // Atualiza IA de todos os guardas
         for (const guard of this.guards) {
@@ -1440,22 +1476,25 @@
 
       updateRenderBudget(rawDt) {
         // Ajusta SOMENTE a resolução interna, mantendo texturas, modelos e sombras.
-        if (this.appState !== 'PLAYING' || !Number.isFinite(rawDt) || rawDt <= 0 || rawDt > 0.15) {
+        if (this.appState !== 'PLAYING' || !Number.isFinite(rawDt) || rawDt <= 0 || rawDt > 0.65) {
           this.renderFrameCount = 0;
           this.renderSampleSeconds = 0;
           return;
         }
         this.renderFrameCount++;
-        this.renderSampleSeconds += rawDt;
-        if (this.renderSampleSeconds < 3) return;
+        // Limitar travamentos isolados, mas contar quadros lentos consecutivos.
+        this.renderSampleSeconds += Math.min(.28,rawDt);
+        if (this.renderSampleSeconds < 2 || this.renderFrameCount < 9) return;
         const fps = this.renderFrameCount / this.renderSampleSeconds;
         this.renderFrameCount = 0;
         this.renderSampleSeconds = 0;
         const maxRatio = Math.min(window.devicePixelRatio || 1, 1.5);
-        const minRatio = Math.min(maxRatio, (navigator.maxTouchPoints || 0) > 0 ? 0.85 : 1);
+        const minRatio = Math.min(maxRatio, (navigator.maxTouchPoints || 0) > 0 ? .72 : .75);
         const current = this.renderPixelRatio || maxRatio;
-        const desired = fps < 42 ? Math.max(minRatio, current - 0.1) :
-          fps > 57 ? Math.min(maxRatio, current + 0.05) : current;
+        const desired = fps < 25 ? Math.max(minRatio, current - .15) :
+          fps < 42 ? Math.max(Math.min(current,.9),current-.08) :
+          fps > 57 ? Math.min(maxRatio, current + .05) : current;
+        this.slowFrames = fps < 32 || (this.slowFrames && fps < 46);
         if (Math.abs(desired - current) > 0.001) {
           this.renderPixelRatio = desired;
           this.renderer.setPixelRatio(desired);
@@ -1480,7 +1519,10 @@
         const cinematic = this.appState.includes('CUTSCENE') || this.appState.endsWith('_SCENE');
         const frozen = this.appState === 'PAUSED' || this.appState === 'RESULTS';
         const rate = this.appState === 'MENU' ? 8 : this.lightBudgetMobile ? 15 : 30;
-        if (changed || cinematic || (!frozen && now-this.lastShadowTime >= 1000/rate-.5)) {
+        // Em hardware lento, limitar também por quadro, sem desacelerar a simulação.
+        this.shadowStep=((this.shadowStep||0)+1)%3;
+        if (changed || cinematic || (!frozen && (!this.slowFrames || !this.shadowStep) &&
+            now-this.lastShadowTime >= 1000/rate-.5)) {
           shadow.needsUpdate = true;
           this.lastShadowTime = now;
           this.shadowState = this.appState;
@@ -1510,13 +1552,17 @@
         this.lastFrameRendered = now;
         this.pollGamepad(dt);
         // Parar também as extensões de câmera, os efeitos e as animações.
-        if (this.scenePaused) {
+        if (this.scenePaused || (this.appState==='PAUSED' && this.shadowState==='PAUSED' &&
+            this.pauseWidth===this.canvas?.width && this.pauseHeight===this.canvas?.height)) {
           requestAnimationFrame(t => this.loop(t));
           return;
         }
         this.update(dt);
         this.updateShadowBudget(now);
         this.renderer.render(this.scene, this.camera);
+        if(this.appState==='PAUSED'){
+          this.pauseWidth=this.canvas?.width;this.pauseHeight=this.canvas?.height;
+        }
         this.updateRenderBudget(rawDt);
         requestAnimationFrame((t) => this.loop(t));
       }
@@ -1755,6 +1801,7 @@
 
         document.addEventListener('pointerlockchange', () => {
           const locked = document.pointerLockElement === this.canvas;
+          if(!locked)this.mouseFiring=false;
           const banner = document.getElementById('pointer-lock-banner');
           if (!locked && this.appState === 'PLAYING') {
             banner.classList.remove('hidden');
@@ -1778,18 +1825,22 @@
             this.requestPointerLockSafe(false);
             return;
           }
-          if (e.button === 0) this.fireWeapon();
+          if (e.button === 0) {
+            this.mouseFiring = this.player.weaponIdx===1;
+            this.fireWeapon();
+          }
           if (e.button === 2) { this.mouseAiming = true; this.player.zoomed = true; }
         });
 
         window.addEventListener('mouseup', (e) => {
+          if (e.button===0) this.mouseFiring=false;
           if (e.button === 2) { this.mouseAiming = false; this.player.zoomed = this.gamepadAiming; }
         });
 
         window.addEventListener('blur', () => {
           if (this.inCutscene()) this.cancelSceneSkip();
           this.keys = {};
-          this.mouseAiming = false;
+          this.mouseAiming = false;this.mouseFiring=false;
           this.player.zoomed = false;
           if (this.appState === 'PLAYING') this.togglePauseQWatch();
         });

@@ -171,6 +171,7 @@
 
         if (solid) {
           this.colliders.push({
+            staticSurface: true,
             minX: x - w / 2,
             maxX: x + w / 2,
             minZ: z - d / 2,
