@@ -8,6 +8,8 @@ const assert=require('node:assert/strict');
     args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   try {
     const page=await browser.newPage({viewport:{width:850,height:480}});
+    // A simulação usa passos fixos manuais. Evita quadros extras entre missões.
+    await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(process.env.GAME_TEST_URL||'http://127.0.0.1:8765/');
@@ -24,9 +26,19 @@ const assert=require('node:assert/strict');
             if(!ok) throw Error([id,diff,msg,g.appState,g.player.pos.toArray(),steps.join(' '),
               document.getElementById('mission-guide')?.textContent].join(' / '));
           };
-          g.selectMission(id);
-          document.querySelector('[data-diff="'+diff+'"]').click();
-          g.startMission();
+          if(id==='dam') {
+            g.selectMission(id);
+            document.querySelector('[data-diff="'+diff+'"]').click();
+            g.startMission();
+          } else {
+            const next=document.getElementById('btn-results-next');
+            check(next.dataset.nextMission===id&&!next.classList.contains('hidden'),'próxima fase');
+            const build=l.build;
+            let count=0;
+            l.build=function(...args){ count++;return build.apply(this,args); };
+            try { next.click(); } finally { delete l.build; }
+            check(count===1&&l.annex.id===id,'montagem da próxima fase');
+          }
           check(g.currentMissionId===id&&g.difficulty===diff,'seleção');
           g.damagePlayer=()=>{};
           if(id==='bunker2') l.bunker2State.natalya.health=Infinity;
@@ -83,7 +95,10 @@ const assert=require('node:assert/strict');
           for(let i=0;i<200&&g.appState==='CUTSCENE_OUTRO';i++) tick();
           check(document.getElementById('results-status-badge').textContent==='MISSÃO CONCLUÍDA','resultado incorreto');
           check(g.appState==='RESULTS'&&localStorage.getItem('ge007_'+id+'_best_'+diff),'resultado');
-          document.getElementById('btn-results-menu').click();
+          const ids=Object.keys(MISSIONS_DATA);
+          const expected=ids[ids.indexOf(id)+1]||id;
+          check(CampaignProgress.read()?.id===expected,'retomada');
+          if(id==='statue') check(document.getElementById('btn-results-next').classList.contains('hidden'),'fim');
           return [id,diff,Math.round(meters)+'m',steps.join(' ')];
         },{id,diff});
         console.log(...report);

@@ -140,7 +140,7 @@ const THREE={
   FogExp2:class{constructor(hex,density){this.hex=hex;this.density=density}},
   MathUtils:{lerp:(a,b,t)=>a+(b-a)*t}
 };
-vm.runInNewContext(source,{
+vm.runInNewContext(fs.readFileSync(require.resolve('../src/progress.js'),'utf8')+'\n'+source,{
   THREE,DamLevelBuilder:Builder,GoldenEyeDamGame:Game,MISSIONS_DATA,
   ProceduralTextures:{createNoiseTexture(){return {}}},
   window:{addEventListener(){}},document,localStorage,

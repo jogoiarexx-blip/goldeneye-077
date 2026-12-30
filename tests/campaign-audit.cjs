@@ -112,6 +112,7 @@ const ctx=vm.createContext({
  performance:{now(){return 0}},console,
  hasLineOfSight(){return true}
 });
+vm.runInContext(read('src/progress.js'),ctx);
 vm.runInContext(read('src/missions.js')+
  '\nthis.MISSIONS_DATA=MISSIONS_DATA;',ctx,{filename:'src/missions.js'});
 vm.runInContext(read('src/world.js')+

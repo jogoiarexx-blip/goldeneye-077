@@ -48,8 +48,7 @@
   };
 
   function unlocked() {
-    if (unlockedSession) return true;
-    try { return localStorage.getItem(SAVE_KEY) === '1'; } catch (_) { return false; }
+    return unlockedSession || CampaignProgress.available(ID);
   }
   function paintButton() {
     const b = document.querySelector('[data-mission="bunker1"]');

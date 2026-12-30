@@ -25,12 +25,17 @@ node tests/field-browser.cjs
 node tests/relay-browser.cjs
 node tests/objectives-browser.cjs
 node tests/routes-browser.cjs
+node tests/progress-browser.cjs
 node tests/player-model-browser.cjs
 node tests/campaign-browser.cjs
 node tests/benchmark-browser.cjs
 ```
 
 No PowerShell, a definição equivalente do caminho é `$env:CHROMIUM_PATH = node -p "require('playwright').chromium.executablePath()"`. O servidor pode ser iniciado com `py -m http.server 8765 --bind 127.0.0.1`.
+
+## Verificação da retomada
+
+O teste de progresso recarrega o dossiê após derrota e vitória, verifica a dificuldade selecionada, simula perfis antigos e dados inválidos e repete uma transição com o armazenamento bloqueado. A vitória nesse teste é simulada. O teste de percursos executa as interações da campanha em passos fixos, sem renderização automática entre passos, e aciona o botão de próxima fase. Ele verifica uma única montagem do cenário a cada troca e a fase registrada para a próxima sessão.
 
 ## O que os resultados provam
 

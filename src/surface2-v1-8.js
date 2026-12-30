@@ -49,13 +49,7 @@
   };
 
   function unlocked() {
-    if (unlockedSession) return true;
-    try {
-      if (localStorage.getItem(SAVE) === '1') return true;
-      // Retrocompatibilidade: Frigate já concluída antes da v1.8.
-      return ['AGENT','SECRET_AGENT','00_AGENT'].some(diff =>
-        localStorage.getItem('ge007_frigate_best_'+diff) !== null);
-    } catch (_) { return false; }
+    return unlockedSession || CampaignProgress.available(ID);
   }
   function paint() {
     const button = document.querySelector('[data-mission="surface2"]');

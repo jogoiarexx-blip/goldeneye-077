@@ -40,12 +40,7 @@
   };
 
   const unlocked=()=>{
-    if(unlockedHere)return true;
-    try{
-      if(localStorage.getItem(SAVE)==='1')return true;
-      return ['AGENT','SECRET_AGENT','00_AGENT'].some(d=>
-        localStorage.getItem('ge007_bunker2_best_'+d)!==null);
-    }catch(_){return false}
+    return unlockedHere || CampaignProgress.available(ID);
   };
   function paintButton(){
     const button=document.querySelector('[data-mission="statue"]');

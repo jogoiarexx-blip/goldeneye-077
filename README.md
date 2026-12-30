@@ -12,6 +12,12 @@ Se houver erro 404, consulte **Settings → Pages** e confirme **Source: Deploy 
 
 A página carrega Three.js, os estilos e as fontes do próprio site. Para testar localmente, sirva a raiz do repositório por HTTP.
 
+## v2.6.1 · Retomada da campanha
+
+Ao iniciar uma missão, o jogo guarda a fase e a dificuldade no navegador. Se você fechar a página ou perder, o dossiê volta à mesma missão para uma nova tentativa desde o início. Depois de uma vitória, ele seleciona a próxima missão. Ao terminar Statue, ela continua selecionada para repetir. Consultar outro dossiê não altera a retomada.
+
+As três primeiras missões ficam disponíveis desde o início. Cada uma das sete seguintes aceita a liberação já gravada ou um recorde válido da missão anterior em qualquer dificuldade. Os tempos em segundos e os antigos no formato MM:SS continuam funcionando. Se o navegador bloquear o armazenamento local, as liberações duram até fechar ou recarregar a página.
+
 ## v2.6 · Guia de rotas nas dez missões
 
 A seta indica a próxima curva a pé e estima a distância restante até o objetivo. O guia considera obstáculos e portões fechados. Ele aponta para leitores, chaves, registros e o terminal de emergência quando necessários. **H** oculta ou exibe o guia. Ao dirigir o tanque, a indicação é direta e a distância aproximada aparece com **≈**.

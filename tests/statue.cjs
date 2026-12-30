@@ -121,7 +121,7 @@ class Game {
  notifyHUD(msg){this.messages.push(msg)}
  updateHUD(){}
 }
-vm.runInNewContext(src,{
+vm.runInNewContext(fs.readFileSync(require.resolve('../src/progress.js'),'utf8')+'\n'+src,{
  THREE,DamLevelBuilder:Builder,GoldenEyeDamGame:Game,
  MISSIONS_DATA:missions,document,localStorage,
  window:{addEventListener(){}},performance:{now:()=>0},console,
