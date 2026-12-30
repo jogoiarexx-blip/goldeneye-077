@@ -9,7 +9,7 @@
       constructor() {
         this.ctx = null;
         this.voices = 0;
-        this.levels = {effects:90, music:65};
+        this.levels = {effects:90, music:65, ambience:60};
         this.channels = {};
         for (const key of Object.keys(this.levels)) {
           try {
@@ -34,7 +34,7 @@
       toggle() {
         this.enabled = !this.enabled;
         if (this.master) this.master.gain.setTargetAtTime(this.enabled ? .84 : 0, this.ctx.currentTime, .004);
-        if (!this.enabled) this.stopMusic();
+        if (!this.enabled) this.stopMissionAudio();
         return this.enabled;
       }
 
@@ -200,9 +200,89 @@
         this.voice('sine',130,42,.25,.19);
       }
 
-      startMusic() {
-        this.stopMusic();
-        if (!this.enabled) return;
+      // Duas faixas de ruído estéreo e uma vibração mecânica opcional.
+      // As oscilações lentas movem os filtros sem depender da taxa de quadros.
+      startAmbience(id) {
+        this.stopAmbience();
+        const c=this.ctx;
+        if (!this.enabled || !c || c.state==='closed') return;
+        // Grave, detalhe, frequência da modulação, motor e ganho.
+        const profile={
+          dam:      [240,1700,.135, 0,.139], // água corrente
+          facility: [175, 820,.083,98,.088], // exaustores
+          runway:   [125, 580,.058,71,.132], // turbinas distantes
+          surface1: [340,1270,.127, 0,.108], // vento na neve
+          bunker1:  [140, 430,.062,119,.075],
+          silo:     [205,1110,.174,82,.107],
+          frigate:  [155,1460,.222,58,.147], // mar e máquinas
+          surface2: [480,2080,.192, 0,.114],
+          bunker2:  [108, 710,.095,91,.086],
+          statue:   [275, 965,.074, 0,.093]
+        }[id];
+        if (!profile) return;
+        const [low,high,rate,motor,level]=profile;
+        if (!this.airBuffer) {
+          this.airBuffer=c.createBuffer(2,64000,16000);
+          for (let ch=0;ch<2;ch++) {
+            const data=this.airBuffer.getChannelData(ch);
+            for (let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
+          }
+        }
+        const noise=c.createBufferSource(), mix=c.createGain();
+        noise.buffer=this.airBuffer;
+        noise.loop=true;
+        const sources=[noise], nodes=[mix];
+        for (const [freq,amount,speed] of [[low,1,rate],[high,.24,rate*.61]]) {
+          const band=c.createBiquadFilter(), gain=c.createGain();
+          band.type='bandpass';
+          band.frequency.value=freq;
+          band.Q.value=motor?1.2:1.9;
+          gain.gain.value=amount;
+          noise.connect(band).connect(gain).connect(mix);
+          const gust=c.createOscillator(), depth=c.createGain();
+          gust.frequency.value=speed;
+          depth.gain.value=freq*(motor ? .16 : .45);
+          gust.connect(depth).connect(band.frequency);
+          sources.push(gust);
+          nodes.push(depth,band,gain);
+        }
+        if (motor) {
+          const hum=c.createOscillator(), gain=c.createGain();
+          hum.type='triangle';
+          hum.frequency.value=motor;
+          gain.gain.value=.092;
+          hum.connect(gain).connect(mix);
+          sources.push(hum);
+          nodes.push(gain);
+        }
+        mix.gain.value=0;
+        mix.connect(this.output('ambience'));
+        noise.onended=()=>{for (const node of [...sources,...nodes]) node.disconnect()};
+        for (const source of sources) source.start();
+        this.ambience={id,sources,mix,level};
+        this.setAmbientCombat(this.combatIntensity);
+      }
+
+      setAmbientCombat(alerted) {
+        const a=this.ambience;
+        if (!a || a.alerted===alerted) return;
+        a.alerted=alerted;
+        a.mix.gain.setTargetAtTime(a.level*(alerted ? .38 : 1),this.ctx.currentTime,alerted ? .07 : .38);
+      }
+
+      stopAmbience() {
+        const a=this.ambience;
+        if (!a) return;
+        this.ambience=null;
+        const now=this.ctx.currentTime;
+        a.mix.gain.setTargetAtTime(0,now,.008);
+        for (const source of a.sources) source.stop(now+.05);
+      }
+
+      startMissionAudio(id) {
+        this.stopMissionAudio();
+        if (!this.enabled || !this.ctx) return;
+        this.startAmbience(id);
         let step = 0;
         const bassStealth = [110, 110, 116.54, 110, 130.81, 123.47, 110, 98];
         const bassCombat = [110, 146.83, 130.81, 164.81, 110, 146.83, 174.61, 164.81];
@@ -229,7 +309,8 @@
         }, 280);
       }
 
-      stopMusic() {
+      stopMissionAudio() {
+        this.stopAmbience();
         if (this.musicInterval) {
           clearInterval(this.musicInterval);
           this.musicInterval = null;

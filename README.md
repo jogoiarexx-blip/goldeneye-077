@@ -12,6 +12,12 @@ Se houver erro 404, consulte **Settings → Pages** e confirme **Source: Deploy 
 
 A página carrega Three.js, os estilos e as fontes do próprio site. Para testar localmente, sirva a raiz do repositório por HTTP.
 
+## v2.6.3 · Som ambiente
+
+As dez missões usam perfis de ambiente estéreo. A represa simula água corrente, as áreas de neve usam rajadas de vento e os interiores combinam ventilação e vibração mecânica. As camadas compartilham um único buffer de ruído de 500 KiB, gerado localmente. Durante o combate, o volume ambiente diminui e volta aos poucos quando o alerta termina.
+
+Em **Pausa → Ajustes → Ambiente**, regule o volume de 0 a 100%. O valor inicial é 60%. O navegador guarda a preferência independentemente dos efeitos e da música.
+
 ## v2.6.2 · Áudio de combate
 
 Na pausa, abra **Ajustes** para regular efeitos sonoros e música separadamente. Os controles começam em 90% e 65% e o navegador salva os valores quando possível. O botão de som geral preserva essa combinação.

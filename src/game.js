@@ -264,8 +264,8 @@
         this.audio.init();
         this.audio.listener = this.player;
         this.stepDistance = 0;
-        this.audio.startMusic();
         this.audio.combatIntensity = false;
+        this.audio.startMissionAudio(this.currentMissionId);
 
         // Reconstrói fase limpa e instancia guardas conforme missão e dificuldade
         const mission = MISSIONS_DATA[this.currentMissionId];
@@ -376,7 +376,7 @@
       completeMissionSuccess() {
         const mission = MISSIONS_DATA[this.currentMissionId];
         this.appState = 'RESULTS';
-        this.audio.stopMusic();
+        this.audio.stopMissionAudio();
         if (document.pointerLockElement) document.exitPointerLock();
 
         CampaignProgress.remember(this.currentMissionId, this.difficulty, true);
@@ -423,7 +423,7 @@
 
       failMission(reason) {
         this.appState = 'RESULTS';
-        this.audio.stopMusic();
+        this.audio.stopMissionAudio();
         this.weaponMeshGroup.visible = false;
         if (document.pointerLockElement) document.exitPointerLock();
 
@@ -460,7 +460,7 @@
             </div>
           `).join('');
 
-          this.audio.stopMusic();
+          this.audio.stopMissionAudio();
           this.keys = {};
           this.player.zoomed = false;
           if (this.levelBuilder.annex) document.getElementById('relay-watch').textContent = Relay.describe(this.currentMissionId);
@@ -468,7 +468,7 @@
         } else if (this.appState === 'PAUSED') {
           this.appState = 'PLAYING';
           this.setScreen('screen-hud');
-          if (this.audio.enabled) this.audio.startMusic();
+          if (this.audio.enabled) this.audio.startMissionAudio(this.currentMissionId);
           this.requestPointerLockSafe(true);
         }
       }
@@ -1471,6 +1471,8 @@
           text.textContent = 'FURTIVO';
         }
 
+        this.audio.setAmbientCombat(anyAlerted);
+
         // Verifica prompt contextual de interação ([E])
         const promptEl = document.getElementById('hud-interact-prompt');
         const nearby = this.currentMissionId==='bunker2' ? this.bunkerAction() :
@@ -1676,7 +1678,7 @@
         };
         menuSound.addEventListener('click', toggleAudio);
         watchSound.addEventListener('click', toggleAudio);
-        for (const key of ['effects','music']) {
+        for (const key of ['effects','music','ambience']) {
           const slider = document.getElementById('volume-'+key);
           const label = document.getElementById('val-'+key);
           if (!slider || !label) continue;
@@ -1754,7 +1756,7 @@
         document.getElementById('btn-qwatch-restart').addEventListener('click', () => this.startMission());
         document.getElementById('btn-qwatch-abort').addEventListener('click', () => {
           this.appState = 'MENU';
-          this.audio.stopMusic();
+          this.audio.stopMissionAudio();
           this.keys = {};
           this.weaponMeshGroup.visible = false;
           this.setScreen('screen-dossier');
