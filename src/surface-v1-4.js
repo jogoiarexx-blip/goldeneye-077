@@ -12,8 +12,7 @@
   const UNLOCK_KEY = 'ge007_surface1_unlocked';
   let unlockedInSession = false;
   function isUnlocked() {
-    if (unlockedInSession) return true;
-    try { return localStorage.getItem(UNLOCK_KEY) === '1'; } catch (_) { return false; }
+    return unlockedInSession || CampaignProgress.available(MISSION);
   }
 
   MISSIONS_DATA[MISSION] = {

@@ -41,8 +41,7 @@
   };
 
   function unlocked(){
-    if(sessionUnlock)return true;
-    try{return localStorage.getItem(SAVE)==='1'}catch(_){return false}
+    return sessionUnlock || CampaignProgress.available(ID);
   }
   function paint(){
     const b=document.querySelector('[data-mission="silo"]');

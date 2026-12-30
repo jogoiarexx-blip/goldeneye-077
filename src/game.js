@@ -79,9 +79,15 @@
         this.weaponMeshGroup = this.createFirstPersonWeaponModel();
         this.camera.add(this.weaponMeshGroup);
 
-        this.levelBuilder.build();
+        const resume = CampaignProgress.read();
+        if (resume) this.currentMissionId = resume.id;
+        this.levelBuilder.build(this.currentMissionId);
         this.bindUIEvents();
         this.bindInputEvents();
+        if (resume) {
+          this.highlightMission(resume.id);
+          document.querySelector('[data-diff="'+resume.difficulty+'"]').click();
+        }
         this.refreshDossierUI();
         this.loadBestTime();
 
@@ -144,8 +150,8 @@
       loadBestTime() {
         try {
           const saved = localStorage.getItem(`ge007_${this.currentMissionId}_best_${this.difficulty}`);
-          const seconds = saved && saved.includes(':') ? (Number(saved.split(':')[0]) * 60 + Number(saved.split(':')[1])) : Number(saved);
-          document.getElementById('record-badge').textContent = saved && Number.isFinite(seconds)
+          const seconds = CampaignProgress.seconds(saved);
+          document.getElementById('record-badge').textContent = seconds !== null
             ? `MELHOR TEMPO: ${this.formatTime(seconds)}`
             : 'MELHOR TEMPO: --:--';
         } catch (e) {}
@@ -236,6 +242,13 @@
       selectMission(missionId) {
         if (!MISSIONS_DATA[missionId]) return;
         this.currentMissionId = missionId;
+        this.highlightMission(missionId);
+        // O botão Próxima Fase já reconstrói o mapa em startMission.
+        if (this.appState !== 'RESULTS') this.levelBuilder.build(missionId);
+        this.refreshDossierUI();
+      }
+
+      highlightMission(missionId) {
         document.querySelectorAll('.mission-btn').forEach(b => {
           const active = b.dataset.mission === missionId;
           b.className = active
@@ -244,8 +257,7 @@
           const tag = b.querySelector('div:first-child');
           if (tag) tag.className = active ? 'text-[10px] font-mono-tech text-sky-300' : 'text-[10px] font-mono-tech text-slate-400';
         });
-        this.levelBuilder.build(this.currentMissionId);
-        this.refreshDossierUI();
+
       }
 
       startMission() {
@@ -302,6 +314,7 @@
         this.weaponMeshGroup.visible = false;
 
         // Inicia Cutscene de Introdução da Missão
+        CampaignProgress.remember(this.currentMissionId, this.difficulty);
         this.appState = 'CUTSCENE_INTRO';
         this.cutsceneTimer = 0;
         this.skipHoldTime = 0;
@@ -364,14 +377,13 @@
         this.audio.stopMusic();
         if (document.pointerLockElement) document.exitPointerLock();
 
+        CampaignProgress.remember(this.currentMissionId, this.difficulty, true);
         const formattedTime = this.formatTime(this.stats.timeElapsed);
         try {
           const recordKey = `ge007_${this.currentMissionId}_best_${this.difficulty}`;
           const oldRecord = localStorage.getItem(recordKey);
-          const oldTime = oldRecord && oldRecord.includes(':')
-            ? Number(oldRecord.split(':')[0]) * 60 + Number(oldRecord.split(':')[1])
-            : Number(oldRecord);
-          if (!oldRecord || !Number.isFinite(oldTime) || this.stats.timeElapsed < oldTime) {
+          const oldTime = CampaignProgress.seconds(oldRecord);
+          if (oldTime === null || this.stats.timeElapsed < oldTime) {
             localStorage.setItem(recordKey, this.stats.timeElapsed.toFixed(2));
           }
         } catch (e) {}
@@ -1735,9 +1747,10 @@
 
         // Botões Tela de Resultados
         document.getElementById('btn-results-next').addEventListener('click', (e) => {
-          const nextId = e.target.dataset.nextMission || 'facility';
+          const nextId = e.currentTarget.dataset.nextMission;
+          if (this.appState !== 'RESULTS' || e.currentTarget.classList.contains('hidden') || !nextId) return;
           this.selectMission(nextId);
-          this.startMission();
+          if (this.currentMissionId === nextId) this.startMission();
         });
         document.getElementById('btn-results-replay').addEventListener('click', () => this.startMission());
         document.getElementById('btn-results-menu').addEventListener('click', () => {

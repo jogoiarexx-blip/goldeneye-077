@@ -151,7 +151,7 @@ const context={
   window:{addEventListener(){}},document,localStorage,performance:{now(){return 0}},
   setTimeout(){},console
 };
-vm.runInNewContext(surface1,context,{filename:'src/surface-v1-4.js'});
+vm.runInNewContext(fs.readFileSync(require.resolve('../src/progress.js'),'utf8')+'\n'+surface1,context,{filename:'src/surface-v1-4.js'});
 vm.runInNewContext(surface2,context,{filename:'src/surface2-v1-8.js'});
 const world=new Builder();
 world.build('surface2');
