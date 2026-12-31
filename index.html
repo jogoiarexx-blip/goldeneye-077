@@ -225,7 +225,7 @@
         </section>
       </div>
 
-      <div class="return-row"><small id="awards"></small><button id="cp-menu" hidden></button></div>
+      <div class="return-row"><small id="awards"></small><span class="point-picker"><select hidden aria-label="Escolher ponto de retorno" id="cp-menu-slot"></select><button id="cp-menu" hidden></button><small id="cp-menu-error" role="status"></small></span></div>
       <button id="btn-start-mission" class="w-full py-3.5 px-6 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm uppercase tracking-widest shadow-lg shadow-sky-500/25 cursor-pointer transition">
         ▶ INICIAR OPERAÇÃO
       </button>
@@ -479,7 +479,7 @@
         </section>
       </div>
 
-      <div class="return-row"><button id="cp-save">Salvar ponto</button><small id="cp-note" role="status"></small><button id="cp-pause" hidden></button></div>
+      <div class="return-row"><button id="cp-save">Salvar ponto</button><small id="cp-note" role="status"></small><span class="point-picker"><select hidden aria-label="Escolher ponto de retorno" id="cp-pause-slot"></select><button id="cp-pause" hidden></button><small id="cp-pause-error" role="status"></small></span></div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <button id="btn-qwatch-resume" class="py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs uppercase tracking-wider cursor-pointer transition">
           Retomar [ESC]
@@ -526,7 +526,7 @@
       </div>
 
       <div class="flex flex-col sm:flex-row gap-3">
-        <button id="cp-retry" hidden></button>
+        <span class="point-picker"><select hidden aria-label="Escolher ponto de retorno" id="cp-retry-slot"></select><button id="cp-retry" hidden></button><small id="cp-retry-error" role="status"></small></span>
         <button id="btn-results-next" class="hidden flex-1 py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs uppercase tracking-wider cursor-pointer transition">
           Próxima Missão
         </button>

@@ -12,6 +12,14 @@ Se houver erro 404, consulte **Settings → Pages** e confirme **Source: Deploy 
 
 A página carrega Three.js, os estilos e as fontes do próprio site. Para testar localmente, sirva a raiz do repositório por HTTP.
 
+## v3.5.0 · Recuperação de pontos
+
+Cada missão e dificuldade tem três espaços no navegador. **Manual** é atualizado por **Salvar ponto** na pausa. **Automático** acompanha o avanço de objetivos e portas. **Reserva** guarda o automático válido anterior. Uma vitória libera os três espaços daquela combinação. Recordes, medalhas e desbloqueios continuam separados.
+
+Quando houver vários pontos válidos, escolha pelo tempo da missão, vida e objetivos no dossiê, na pausa ou após uma derrota. O ponto mais recente aparece primeiro. Os pontos da versão 3.4 continuam disponíveis. Se uma gravação estiver ilegível, são oferecidas as opções válidas. Se a restauração falhar durante a montagem do mapa, o jogo tenta outra opção sem apagar os dados.
+
+O aviso **apenas nesta sessão** indica que o navegador não conseguiu gravar a atualização em disco. Nesse caso, o novo ponto dura até recarregar ou fechar a página. Limpar os dados do site remove os pontos locais.
+
 ## v3.4.0 · Campanha e controles
 
 ### Continuar uma missão

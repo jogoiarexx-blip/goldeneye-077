@@ -25,3 +25,13 @@
 #screen-qwatch .kit-settings input[type=checkbox]{width:20px;height:20px}
 #screen-qwatch .kit-settings select:focus-visible,#screen-qwatch .kit-settings input:focus-visible{outline:2px solid #7dd3fc;outline-offset:3px}
 @media(max-width:580px){.return-row{font-size:10px;gap:5px}.kit-settings{grid-template-columns:1fr}}
+.point-picker{display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:100%;min-width:0}
+.point-picker:has(button[hidden]):has(small:empty),.point-picker small:empty,.point-picker [hidden]{display:none!important}
+.point-picker select{min-width:0;max-width:100%;background:#0c2132;color:#c5ebff;border:1px solid #3487af;border-radius:9px;padding:9px 5px;font:12px system-ui}
+.point-picker button{max-width:100%;white-space:normal}
+.point-picker small{color:#ffcc82}
+#screen-results .point-picker{flex:1.5}
+@media(max-width:640px){.point-picker,.point-picker select,.point-picker button{width:100%}}
+#screen-results>.mi6-panel{max-height:95vh;max-height:95dvh;overflow-y:auto;overscroll-behavior:contain}
+#screen-results .point-picker{flex-basis:100%;justify-content:center}
+#screen-results .mi6-panel>div:has(>.point-picker){flex-wrap:wrap}

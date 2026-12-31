@@ -27,6 +27,7 @@ node tests/field-browser.cjs
 node tests/relay-browser.cjs
 node tests/objectives-browser.cjs
 node tests/operation-browser.cjs
+node tests/recovery-browser.cjs
 node tests/routes-browser.cjs
 node tests/progress-browser.cjs
 node tests/player-model-browser.cjs
