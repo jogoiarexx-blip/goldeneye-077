@@ -156,10 +156,25 @@
         <button data-tab="controles" class="dossier-tab px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider bg-slate-800/60 text-slate-400 hover:text-white border border-transparent cursor-pointer">
           Controles
         </button>
+        <button data-tab="backup" class="dossier-tab px-4 py-2 uppercase cursor-pointer">Backup</button>
       </div>
 
       <!-- Conteúdo das Abas -->
       <div class="flex-1 mb-6">
+        <div id="tab-backup" class="tab-content hidden">
+          <strong>Progresso da campanha</strong>
+          <p id="backup-count"></p>
+          <p>Transfira missões, recordes, medalhas, sinais e pontos de retorno. As configurações ficam neste aparelho.</p>
+          <button id="backup-save">Baixar backup</button>
+          <button id="backup-open">Abrir arquivo</button>
+          <input id="backup-file" type="file" accept=".json,application/json" hidden>
+          <p id="backup-info" role="status"></p>
+          <div id="backup-confirm" hidden>
+            <p>Os melhores tempos e os pontos locais válidos serão mantidos. O jogo vai recarregar.</p>
+            <button id="backup-apply">Combinar progresso</button>
+            <button id="backup-cancel">Cancelar</button>
+          </div>
+        </div>
         <div id="tab-objetivos" class="tab-content space-y-2.5">
           <div class="flex items-center justify-between text-[11px] font-mono-tech text-slate-400 mb-2">
             <span>DIRETIVAS ATIVAS</span>
@@ -586,5 +601,6 @@
   <script src="src/checkpoints.js" defer></script>
   <script src="src/operation.js" defer></script>
   <script src="src/landscape.js" defer></script>
+  <script src="src/backup.js" defer></script>
 </body>
 </html>

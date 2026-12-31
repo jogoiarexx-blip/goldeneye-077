@@ -75,3 +75,7 @@ npx tailwindcss@3.4.17 -i tools/tailwind.css -o vendor/tailwind.min.css --conten
 ```
 
 As fontes locais são os subconjuntos latinos variáveis dos pacotes @fontsource-variable/inter e @fontsource-variable/jetbrains-mono 6.0.0. As licenças estão em vendor.
+
+### Backup da campanha
+
+Com o servidor local na porta 8765, execute `node tests/backup-browser.cjs`. O teste usa dois perfis temporários do Chromium, transfere um JSON, verifica o cancelamento, simula falta de espaço, rejeita arquivos inválidos e retoma a missão. Também confere a exportação das dez missões nas três dificuldades.

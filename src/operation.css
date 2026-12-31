@@ -35,3 +35,12 @@
 #screen-results>.mi6-panel{max-height:95vh;max-height:95dvh;overflow-y:auto;overscroll-behavior:contain}
 #screen-results .point-picker{flex-basis:100%;justify-content:center}
 #screen-results .mi6-panel>div:has(>.point-picker){flex-wrap:wrap}
+
+#screen-dossier div:has(> [data-tab="backup"]){flex-wrap:wrap}
+#tab-backup {color:#bcd2df;font:14px/1.45 var(--mi6-font);padding:4px}
+#tab-backup [hidden]{display:none!important}
+#tab-backup strong,#backup-info{color:var(--mi6-gold)}
+#tab-backup p{margin:8px 0}
+#tab-backup button{background:#123447;border:1px solid #45849b;border-radius:8px;color:white;font-weight:700;padding:9px 12px;min-height:44px;cursor:pointer;margin:3px 0}
+#tab-backup button:is(:hover,:focus-visible){border-color:var(--mi6-gold)}
+#tab-backup #backup-apply{background:#16574f}

@@ -43,6 +43,17 @@
       return x;
     }catch{return null}
   }
+  window.CheckpointFiles=Object.freeze({
+    get, temporary:()=>memory.size>0,
+    list(g){return slots.map(([suffix])=>key(g)+suffix)},
+    valid(g,raw){
+      const x=parse(g,raw);
+      return !!x && Array.isArray(x.warnings) && Array.isArray(x.destroyedLights)
+        && x.destroyedLights.every(Number.isInteger) && Array.isArray(x.marks)
+        && x.marks.every(Number.isFinite) && Number.isSafeInteger(x.savedAt)
+        && (!x.records||['personnel','casualty','compared'].every(k=>typeof x.records[k]==='boolean'));
+    }
+  });
   function points(g){
     const list=[];
     for(const [suffix,label] of slots){
@@ -112,9 +123,9 @@
         }
       });
     }
-    for(const k of states)if(l[k]&&x.states[k])Object.assign(l[k],select(x.states[k],Object.keys(l[k])));
+    for(const k of states)if(l[k]&&x.states[k])Object.assign(l[k],select(x.states[k],Object.keys(l[k]).filter(f=>typeof l[k][f]===typeof x.states[k][f])));
     if(l.bunker2State&&x.records){
-      Object.assign(l.bunker2State.records,x.records);
+      Object.assign(l.bunker2State.records,select(x.records,['personnel','casualty','compared']));
       const st=l.bunker2State;
       st.waitItem.position.copy(st.natalya.position);st.waitItem.position.y=1.2;
       g.bunker2ReinforcementDelay=x.delay??7;
@@ -144,6 +155,7 @@
       const s=x.guards[i];if(!s||!validPos(s.pos))return;
       a.pos.fromArray(s.pos);a.mesh.position.copy(a.pos);a.mesh.rotation.y=s.yaw;a.hp=s.hp;
       if(s.brain)Object.assign(a,select(s.brain,['yaw','state','patrolIdx','suspicion','searchTimer','fireCooldown','burstCount','reloadRemaining']));
+      if(!Number.isInteger(a.patrolIdx)||a.patrolIdx<0||a.patrolIdx>=a.patrolPoints.length)a.patrolIdx=0;
       if(validPos(s.last))a.lastKnownPlayerPos=new THREE.Vector3().fromArray(s.last);
       if(s.dead){a.state='DEAD';a.mesh.visible=false;a.v13Discovered=true}
     });

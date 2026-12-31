@@ -12,6 +12,12 @@ Se houver erro 404, consulte **Settings → Pages** e confirme **Source: Deploy 
 
 A página carrega Three.js, os estilos e as fontes do próprio site. Para testar localmente, sirva a raiz do repositório por HTTP.
 
+## v3.6.0 · Backup da campanha
+
+No dossiê, abra **Backup → Baixar backup** e guarde o arquivo JSON. No outro navegador, selecione **Backup → Abrir arquivo**, confira o resumo e escolha **Combinar progresso**. A página recarrega quando há alterações. Use arquivos de confiança de até 8 MB.
+
+A importação mantém o melhor tempo de cada dificuldade e reúne medalhas, sinais e desbloqueios. Um ponto local válido tem prioridade sobre o mesmo espaço no arquivo. A seleção de missão local também tem prioridade. As configurações permanecem no aparelho. Se houver pontos temporários por falta de espaço, baixe o backup antes de recarregar a página.
+
 ## v3.5.0 · Recuperação de pontos
 
 Cada missão e dificuldade tem três espaços no navegador. **Manual** é atualizado por **Salvar ponto** na pausa. **Automático** acompanha o avanço de objetivos e portas. **Reserva** guarda o automático válido anterior. Uma vitória libera os três espaços daquela combinação. Recordes, medalhas e desbloqueios continuam separados.
